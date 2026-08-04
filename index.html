@@ -389,42 +389,26 @@ canvas { display: block; touch-action: none; }
   <!-- RIGHT SIDEBAR -->
   <div id="rightPanel" class="app-sidebar-right">
     <div class="panel">
-      <div class="panel-title">⚙ Synth Engine</div>
-
-      <div class="section-label">Melody Osc</div>
-      <select id="melodyOsc" style="margin-bottom:6px;">
-        <option value="sawtooth">Sawtooth</option>
-        <option value="square">Square</option>
-        <option value="triangle" selected>Triangle</option>
-        <option value="sine">Sine</option>
+      <div class="panel-title">🎹 Instruments</div>
+      <div class="section-label">Melody</div>
+      <select id="melodyInst" style="margin-bottom:10px;">
+        <optgroup label="Keys"><option value="piano">Acoustic Piano</option><option value="epiano">Electric Piano</option><option value="organ">Organ</option></optgroup>
+        <optgroup label="Synth"><option value="synthLead" selected>Synth Lead</option><option value="synthPad">Synth Pad</option><option value="synthPluck">Synth Pluck</option></optgroup>
+        <optgroup label="Other"><option value="guitar">Clean Guitar</option><option value="flute">Flute</option><option value="strings">Strings</option></optgroup>
       </select>
-
-      <div class="section-label">Chord Osc</div>
-      <select id="chordOsc" style="margin-bottom:6px;">
-        <option value="sawtooth">Sawtooth</option>
-        <option value="square">Square</option>
-        <option value="triangle" selected>Triangle</option>
-        <option value="sine">Sine</option>
+      <div class="section-label">Chords</div>
+      <select id="chordInst" style="margin-bottom:10px;">
+        <optgroup label="Keys"><option value="piano">Acoustic Piano</option><option value="epiano">Electric Piano</option><option value="organ">Organ</option></optgroup>
+        <optgroup label="Synth"><option value="synthLead">Synth Lead</option><option value="synthPad" selected>Synth Pad</option><option value="synthPluck">Synth Pluck</option></optgroup>
+        <optgroup label="Other"><option value="guitar">Clean Guitar</option><option value="strings">Strings</option></optgroup>
       </select>
-
-      <div class="section-label">Bass Osc</div>
-      <select id="bassOsc" style="margin-bottom:10px;">
-        <option value="sawtooth" selected>Sawtooth</option>
-        <option value="square">Square</option>
-        <option value="triangle">Triangle</option>
-        <option value="sine">Sine</option>
+      <div class="section-label">Bass</div>
+      <select id="bassInst" style="margin-bottom:10px;">
+        <optgroup label="Bass"><option value="subBass" selected>Sub Bass</option><option value="synthBass">Synth Bass</option><option value="acousticBass">Acoustic Bass</option></optgroup>
       </select>
-
-      <div class="section-label">Filter Cutoff</div>
-      <input type="range" id="filterCutoff" min="100" max="12000" value="4000">
-      <div style="font-size:10px;color:#555;text-align:center;"><span id="cutoffVal">4000 Hz</span></div>
-
-      <div class="section-label" style="margin-top:6px;">Resonance</div>
-      <input type="range" id="filterReso" min="0" max="30" value="5">
     </div>
-
     <div class="panel">
-      <div class="panel-title">🎚 Presets</div>
+      <div class="panel-title">🎚 Style Presets</div>
       <div style="display:flex;flex-direction:column;gap:4px;">
         <button class="btn preset-btn touch-target" data-preset="synthwave" style="min-width:auto;font-size:11px;">Synthwave</button>
         <button class="btn preset-btn touch-target" data-preset="lofi" style="min-width:auto;font-size:11px;">Lo-Fi Hip Hop</button>
@@ -581,30 +565,48 @@ const DRUM_PATTERNS = {
 };
 
 // Instrument profiles per style
+const INSTRUMENTS = {
+  piano: { name:'Acoustic Piano', osc:'triangle', osc2:'sine', osc2Gain:0.3, detune:0,
+    attack:0.003, decay:0.3, sustain:0.2, release:0.4, filter:5000, hpFilter:120, gain:0.18 },
+  epiano: { name:'Electric Piano', osc:'sine', osc2:'triangle', osc2Gain:0.25, detune:0,
+    attack:0.008, decay:0.4, sustain:0.3, release:0.5, filter:3000, hpFilter:100, gain:0.16 },
+  organ: { name:'Organ', osc:'sine', osc2:'sine', osc2Gain:0.4, detune:4,
+    attack:0.02, decay:0.1, sustain:0.85, release:0.15, filter:3500, hpFilter:150, gain:0.14 },
+  synthLead: { name:'Synth Lead', osc:'triangle', osc2:'sawtooth', osc2Gain:0.15, detune:0,
+    attack:0.005, decay:0.1, sustain:0.5, release:0.2, filter:2800, hpFilter:300, gain:0.16 },
+  synthPad: { name:'Synth Pad', osc:'sine', osc2:'triangle', osc2Gain:0.2, detune:2,
+    attack:0.08, decay:0.3, sustain:0.7, release:0.8, filter:2200, hpFilter:200, gain:0.12 },
+  synthPluck: { name:'Synth Pluck', osc:'triangle', osc2:null, osc2Gain:0, detune:0,
+    attack:0.002, decay:0.15, sustain:0.1, release:0.1, filter:3000, hpFilter:400, gain:0.16 },
+  acousticBass: { name:'Acoustic Bass', osc:'sine', osc2:'triangle', osc2Gain:0.1, detune:0,
+    attack:0.01, decay:0.3, sustain:0.5, release:0.25, filter:600, hpFilter:40, gain:0.22 },
+  subBass: { name:'Sub Bass', osc:'sine', osc2:null, osc2Gain:0, detune:0,
+    attack:0.005, decay:0.1, sustain:0.6, release:0.1, filter:400, hpFilter:30, gain:0.24 },
+  synthBass: { name:'Synth Bass', osc:'triangle', osc2:'sawtooth', osc2Gain:0.12, detune:0,
+    attack:0.004, decay:0.08, sustain:0.5, release:0.08, filter:500, hpFilter:40, gain:0.20 },
+  strings: { name:'Strings', osc:'sine', osc2:'triangle', osc2Gain:0.25, detune:3,
+    attack:0.1, decay:0.2, sustain:0.8, release:0.6, filter:2500, hpFilter:200, gain:0.13 },
+  guitar: { name:'Clean Guitar', osc:'triangle', osc2:'sine', osc2Gain:0.15, detune:0,
+    attack:0.003, decay:0.2, sustain:0.25, release:0.3, filter:3500, hpFilter:250, gain:0.16 },
+  flute: { name:'Flute', osc:'sine', osc2:'sine', osc2Gain:0.08, detune:7,
+    attack:0.04, decay:0.1, sustain:0.7, release:0.3, filter:3000, hpFilter:300, gain:0.15 },
+};
+const STYLE_INSTRUMENTS = {
+  pop:{ melody:'guitar', chord:'synthPad', bass:'synthBass' },
+  electronic:{ melody:'synthLead', chord:'synthPad', bass:'subBass' },
+  jazz:{ melody:'epiano', chord:'organ', bass:'acousticBass' },
+  world:{ melody:'flute', chord:'guitar', bass:'acousticBass' },
+};
+let currentInstruments = { melody:'synthLead', chord:'synthPad', bass:'subBass' };
+function getInstrumentProfile(trackType) {
+  const instName = currentInstruments[trackType] || 'synthLead';
+  return INSTRUMENTS[instName] || INSTRUMENTS.synthLead;
+}
 const INSTRUMENT_PROFILES = {
-  // Each track has: osc type, ADSR, lowpass filter, highpass filter (for frequency separation),
-  // and a carefully tuned gain. The hpFilter is KEY to removing mud — it prevents
-  // each track from bleeding into the frequency range of others.
-  pop: {
-    melody:  { osc:'triangle', attack:0.01, decay:0.08, sustain:0.4, release:0.2, filter:7000, hpFilter:400,  gain:0.22 },
-    chord:   { osc:'sawtooth', attack:0.02, decay:0.15,sustain:0.3, release:0.3, filter:3500, hpFilter:200,  gain:0.14 },
-    bass:    { osc:'sawtooth', attack:0.005,decay:0.1, sustain:0.5, release:0.15,filter:600,  hpFilter:50,   gain:0.30 },
-  },
-  electronic: {
-    melody:  { osc:'square',   attack:0.005,decay:0.04,sustain:0.25,release:0.1, filter:6000, hpFilter:500,  gain:0.18 },
-    chord:   { osc:'sawtooth', attack:0.01, decay:0.2, sustain:0.15,release:0.3, filter:2500, hpFilter:250,  gain:0.16 },
-    bass:    { osc:'sawtooth', attack:0.002,decay:0.06,sustain:0.5, release:0.08,filter:400,  hpFilter:40,   gain:0.28 },
-  },
-  jazz: {
-    melody:  { osc:'triangle', attack:0.015,decay:0.1, sustain:0.5, release:0.35,filter:5000, hpFilter:350,  gain:0.20 },
-    chord:   { osc:'sine',     attack:0.02, decay:0.15,sustain:0.55,release:0.4, filter:3000, hpFilter:250,  gain:0.15 },
-    bass:    { osc:'triangle', attack:0.008,decay:0.08,sustain:0.6, release:0.2, filter:500,  hpFilter:40,   gain:0.28 },
-  },
-  world: {
-    melody:  { osc:'triangle', attack:0.008,decay:0.12,sustain:0.35,release:0.3, filter:5500, hpFilter:400,  gain:0.20 },
-    chord:   { osc:'triangle', attack:0.015,decay:0.18,sustain:0.4, release:0.35,filter:3800, hpFilter:250,  gain:0.14 },
-    bass:    { osc:'sine',     attack:0.008,decay:0.1, sustain:0.6, release:0.2, filter:600,  hpFilter:50,   gain:0.28 },
-  },
+  pop:{ melody:INSTRUMENTS.guitar, chord:INSTRUMENTS.synthPad, bass:INSTRUMENTS.synthBass },
+  electronic:{ melody:INSTRUMENTS.synthLead, chord:INSTRUMENTS.synthPad, bass:INSTRUMENTS.subBass },
+  jazz:{ melody:INSTRUMENTS.epiano, chord:INSTRUMENTS.organ, bass:INSTRUMENTS.acousticBass },
+  world:{ melody:INSTRUMENTS.flute, chord:INSTRUMENTS.guitar, bass:INSTRUMENTS.acousticBass },
 };
 
 // Drum note mappings (General MIDI percussion channel)
@@ -952,13 +954,21 @@ function initAudio() {
   // ===== MASTER CHAIN =====
   // destination ← limiter ← masterPan ← masterGain ← [channel strips]
 
-  // Master compressor/limiter — prevents clipping and glues the mix
+  // Master compressor — gentle glue, NOT a limiter. High threshold,
+  // low ratio, soft knee. The previous 8:1 ratio was causing the "growl".
   const masterComp = actx.createDynamicsCompressor();
-  masterComp.threshold.value = -6;   // start compressing at -6dB
-  masterComp.knee.value = 6;
-  masterComp.ratio.value = 8;        // strong ratio for limiting
-  masterComp.attack.value = 0.003;
-  masterComp.release.value = 0.1;
+  masterComp.threshold.value = -12;  // only catch loud peaks
+  masterComp.knee.value = 12;        // very soft knee
+  masterComp.ratio.value = 2;       // gentle compression
+  masterComp.attack.value = 0.01;   // slower = more transparent
+  masterComp.release.value = 0.25;  // slower release = less pumping
+
+  // Master high-frequency rolloff — tames any residual harshness from
+  // oscillator harmonics that slip through per-track filters
+  const masterTilt = actx.createBiquadFilter();
+  masterTilt.type = 'lowpass';
+  masterTilt.frequency.value = 14000; // gentle roll above 14kHz
+  masterTilt.Q.value = 0.5;
 
   masterGain = actx.createGain();
   masterGain.gain.value = 0.75;      // leave headroom
@@ -971,14 +981,15 @@ function initAudio() {
 
   // Reverb (convolver with generated impulse) for spatial depth
   const reverbConv = actx.createConvolver();
-  reverbConv.buffer = createImpulseResponse(1.5, 2.0); // 1.5s decay
-  const reverbWet = actx.createGain(); reverbWet.gain.value = 0.15;  // subtle reverb send
+  reverbConv.buffer = createImpulseResponse(0.8, 3.0); // shorter, smoother decay
+  const reverbWet = actx.createGain(); reverbWet.gain.value = 0.08;  // very subtle reverb send
   const reverbDry = actx.createGain(); reverbDry.gain.value = 0.85;
   reverbConv.connect(masterGain);
 
-  // Chain: masterGain → masterPan → masterComp → analyser → destination
+  // Chain: masterGain → masterPan → masterTilt → masterComp → analyser → destination
   masterGain.connect(masterPan);
-  masterPan.connect(masterComp);
+  masterPan.connect(masterTilt);
+  masterTilt.connect(masterComp);
   masterComp.connect(analyser);
   analyser.connect(actx.destination);
 
@@ -1004,7 +1015,7 @@ function initAudio() {
 
     // Reverb send (less for bass and drums)
     const reverbSend = actx.createGain();
-    reverbSend.gain.value = name === 'bass' ? 0.0 : name === 'drums' ? 0.05 : 0.12;
+    reverbSend.gain.value = name === 'bass' ? 0.0 : name === 'drums' ? 0.03 : 0.06;
 
     hp.connect(lp); lp.connect(gain); gain.connect(pan);
     pan.connect(masterGain);
@@ -1043,77 +1054,46 @@ window.addEventListener('focus', () => { if (actx && actx.state === 'suspended')
 
 function midiToFreq(midi) { return 440 * Math.pow(2, (midi - 69) / 12); }
 
-// Play a single note with the given instrument profile
-// Uses dual oscillators with slight detune for richness, per-note lowpass+highpass
-// filters for frequency separation, and tight ADSR envelopes to prevent muddiness.
+// Play a note using an instrument from the INSTRUMENT library.
 function playNote(midi, time, duration, velocity, trackType, profile) {
   ensureAudioRunning();
   const freq = midiToFreq(midi);
   const ch = channelNodes[trackType] || channelNodes.melody;
   const vel = (velocity || 90) / 127;
-
-  // Per-note lowpass filter (from profile + UI cutoff)
-  const userCutoff = parseInt(document.getElementById('filterCutoff').value);
-  const filterCutoff = Math.min(profile.filter, userCutoff);
-  const filter = actx.createBiquadFilter();
-  filter.type = 'lowpass';
-  filter.frequency.setValueAtTime(filterCutoff, time);
-  filter.Q.setValueAtTime(parseFloat(document.getElementById('filterReso').value), time);
-
-  // Per-note highpass for frequency separation
+  const osc = actx.createOscillator();
+  osc.type = profile.osc || 'sine';
+  osc.frequency.setValueAtTime(freq, time);
   const hpFilter = actx.createBiquadFilter();
   hpFilter.type = 'highpass';
   hpFilter.frequency.value = profile.hpFilter || 200;
-
-  // Dual oscillator with detune for richness (not more oscillators = less mud)
-  const osc1 = actx.createOscillator();
-  osc1.type = profile.osc;
-  osc1.frequency.setValueAtTime(freq, time);
-  osc1.detune.value = -3; // slight detune
-
-  const osc2 = actx.createOscillator();
-  osc2.type = profile.osc;
-  osc2.frequency.setValueAtTime(freq, time);
-  osc2.detune.value = 3;
-
-  // Mix the two oscillators
-  const oscMix = actx.createGain();
-  oscMix.gain.value = 0.5;
-  const osc1Gain = actx.createGain(); osc1Gain.gain.value = 0.5;
-  const osc2Gain = actx.createGain(); osc2Gain.gain.value = 0.5;
-
-  // Envelope gain
+  const filter = actx.createBiquadFilter();
+  filter.type = 'lowpass';
+  filter.frequency.setValueAtTime(profile.filter || 3000, time);
+  filter.Q.setValueAtTime(0.7, time);
+  let osc2 = null, osc2Gain = null;
+  if (profile.osc2 && profile.osc2Gain > 0) {
+    osc2 = actx.createOscillator();
+    osc2.type = profile.osc2;
+    osc2.frequency.setValueAtTime(freq, time);
+    if (profile.detune) osc2.detune.value = profile.detune;
+    osc2Gain = actx.createGain();
+    osc2Gain.gain.value = profile.osc2Gain;
+    osc2.connect(osc2Gain); osc2Gain.connect(hpFilter);
+  }
   const gain = actx.createGain();
-
-  // ADSR — tighter than before to prevent overlap/mud
   const a = profile.attack, d = profile.decay, s = profile.sustain, r = profile.release;
   const dur = Math.max(0.05, duration);
   const peakGain = vel * profile.gain;
   gain.gain.setValueAtTime(0.0001, time);
   gain.gain.linearRampToValueAtTime(peakGain, time + a);
   gain.gain.linearRampToValueAtTime(peakGain * s, time + a + d);
-  if (dur > a + d) {
-    gain.gain.setValueAtTime(peakGain * s, time + dur);
-  } else {
-    gain.gain.setValueAtTime(peakGain * s, time + a + d);
-  }
+  if (dur > a + d) { gain.gain.setValueAtTime(peakGain * s, time + dur); }
+  else { gain.gain.setValueAtTime(peakGain * s, time + a + d); }
   gain.gain.exponentialRampToValueAtTime(0.0001, time + dur + r);
-
-  // Connect: osc1 → osc1Gain → oscMix, osc2 → osc2Gain → oscMix
-  // oscMix → hpFilter → filter → gain → channelStrip
-  osc1.connect(osc1Gain); osc1Gain.connect(oscMix);
-  osc2.connect(osc2Gain); osc2Gain.connect(oscMix);
-  oscMix.connect(hpFilter);
-  hpFilter.connect(filter);
-  filter.connect(gain);
-  gain.connect(ch.gain);
-
-  osc1.start(time);
-  osc2.start(time);
-  osc1.stop(time + dur + r + 0.05);
-  osc2.stop(time + dur + r + 0.05);
+  osc.connect(hpFilter); hpFilter.connect(filter); filter.connect(gain); gain.connect(ch.gain);
+  osc.start(time); osc.stop(time + dur + r + 0.05);
+  if (osc2) { osc2.start(time); osc2.stop(time + dur + r + 0.05); }
 }
-
 // Play drum hit — each drum type has its own synthesis chain
 // with proper EQ to keep them punchy and separated.
 function playDrum(drumType, time, velocity) {
@@ -1134,11 +1114,12 @@ function playDrum(drumType, time, velocity) {
     gain.gain.setValueAtTime(vel * 0.7, time);
     gain.gain.exponentialRampToValueAtTime(0.001, time + 0.18);
 
-    // Click for attack definition
-    clickGain.gain.setValueAtTime(vel * 0.3, time);
-    clickGain.gain.exponentialRampToValueAtTime(0.001, time + 0.005);
+    // Soft click for attack definition — lower freq, lower gain
+    clickGain.gain.setValueAtTime(vel * 0.15, time);
+    clickGain.gain.exponentialRampToValueAtTime(0.001, time + 0.003);
     const clickOsc = actx.createOscillator();
-    clickOsc.frequency.value = 2000;
+    clickOsc.type = 'sine';
+    clickOsc.frequency.value = 1200;
     clickOsc.connect(clickGain); clickGain.connect(ch.gain);
 
     // Lowpass to keep kick focused below 200Hz
@@ -1160,7 +1141,7 @@ function playDrum(drumType, time, velocity) {
     const crackFilter = actx.createBiquadFilter();
     crackFilter.type = 'bandpass'; crackFilter.frequency.value = 4000; crackFilter.Q.value = 2;
     const crackGain = actx.createGain();
-    crackGain.gain.setValueAtTime(vel * 0.4, time);
+    crackGain.gain.setValueAtTime(vel * 0.25, time);
     crackGain.gain.exponentialRampToValueAtTime(0.001, time + 0.08);
 
     // Body: low-passed noise around 200Hz
@@ -1200,10 +1181,10 @@ function playDrum(drumType, time, velocity) {
 
   } else if (drumType === 'ride') {
     // Shimmering ride: metallic multi-partial
-    const osc1 = actx.createOscillator(); osc1.type = 'square'; osc1.frequency.value = 800;
-    const osc2 = actx.createOscillator(); osc2.type = 'square'; osc2.frequency.value = 540;
-    const osc3 = actx.createOscillator(); osc3.type = 'square'; osc3.frequency.value = 1100;
-    const mixGain = actx.createGain(); mixGain.gain.value = 0.15;
+    const osc1 = actx.createOscillator(); osc1.type = 'triangle'; osc1.frequency.value = 800;
+    const osc2 = actx.createOscillator(); osc2.type = 'triangle'; osc2.frequency.value = 540;
+    const osc3 = actx.createOscillator(); osc3.type = 'sine'; osc3.frequency.value = 1100;
+    const mixGain = actx.createGain(); mixGain.gain.value = 0.10;
     const hp = actx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 600;
     const gain = actx.createGain();
     gain.gain.setValueAtTime(vel * 0.2, time);
@@ -1292,17 +1273,12 @@ function generateComposition(styleA, styleB, key, scaleName, bpm, bars, imported
     chordPrefs = CHORD_PREFERENCES[styleA] || CHORD_PREFERENCES.electronic;
   }
 
-  // Instrument profiles (blend if hybrid)
-  let profiles;
-  if (isHybrid) {
-    profiles = {
-      melody: { ...INSTRUMENT_PROFILES[styleA].melody, osc: INSTRUMENT_PROFILES[styleB].melody.osc },
-      chord:  { ...INSTRUMENT_PROFILES[styleB].chord, filter: INSTRUMENT_PROFILES[styleA].chord.filter },
-      bass:   { ...INSTRUMENT_PROFILES[styleA].bass },
-    };
-  } else {
-    profiles = INSTRUMENT_PROFILES[styleA] || INSTRUMENT_PROFILES.electronic;
-  }
+  // Instrument profiles — use user's current instrument selection
+  const profiles = {
+    melody: getInstrumentProfile('melody'),
+    chord:  getInstrumentProfile('chord'),
+    bass:   getInstrumentProfile('bass'),
+  };
 
   // === Generate chord progression ===
   const chords = [];
@@ -2119,6 +2095,14 @@ function encodeRecWav(chunks, totalSamples, sampleRate) {
 
 let currentBars = 16;
 
+function autoSelectInstruments(styleA) {
+  const inst = STYLE_INSTRUMENTS[styleA] || STYLE_INSTRUMENTS.electronic;
+  currentInstruments = { ...inst };
+  document.getElementById('melodyInst').value = currentInstruments.melody;
+  document.getElementById('chordInst').value = currentInstruments.chord;
+  document.getElementById('bassInst').value = currentInstruments.bass;
+}
+
 function generateAndRender() {
   const styleA = document.getElementById('styleA').value;
   const styleB = document.getElementById('hybridToggle').checked ? document.getElementById('styleB').value : null;
@@ -2137,6 +2121,7 @@ document.getElementById('startBtn').addEventListener('click', () => {
   initAudio();
   ensureAudioRunning();
   document.getElementById('startScreen').classList.add('hidden');
+  autoSelectInstruments('electronic');
   generateAndRender();
   buildMixer();
 });
@@ -2150,6 +2135,9 @@ document.getElementById('toggleRight').addEventListener('click', () => {
 });
 
 // Style selector
+document.getElementById('styleA').addEventListener('change', (e) => {
+  autoSelectInstruments(e.target.value);
+});
 document.getElementById('hybridToggle').addEventListener('change', (e) => {
   const show = e.target.checked;
   document.getElementById('styleB').style.display = show ? 'block' : 'none';
@@ -2248,9 +2236,30 @@ document.getElementById('masterPan').addEventListener('input', (e) => {
   if (masterPan) masterPan.pan.pan.value = parseFloat(e.target.value) / 50;
 });
 
-// Synth engine controls
-document.getElementById('filterCutoff').addEventListener('input', (e) => {
-  document.getElementById('cutoffVal').textContent = e.target.value + ' Hz';
+// Instrument selectors — update currentInstruments and re-generate
+document.getElementById('melodyInst').addEventListener('change', (e) => {
+  currentInstruments.melody = e.target.value;
+  if (composition) composition.profiles = {
+    melody: getInstrumentProfile('melody'),
+    chord:  getInstrumentProfile('chord'),
+    bass:   getInstrumentProfile('bass'),
+  };
+});
+document.getElementById('chordInst').addEventListener('change', (e) => {
+  currentInstruments.chord = e.target.value;
+  if (composition) composition.profiles = {
+    melody: getInstrumentProfile('melody'),
+    chord:  getInstrumentProfile('chord'),
+    bass:   getInstrumentProfile('bass'),
+  };
+});
+document.getElementById('bassInst').addEventListener('change', (e) => {
+  currentInstruments.bass = e.target.value;
+  if (composition) composition.profiles = {
+    melody: getInstrumentProfile('melody'),
+    chord:  getInstrumentProfile('chord'),
+    bass:   getInstrumentProfile('bass'),
+  };
 });
 
 // Presets
@@ -2258,11 +2267,11 @@ document.querySelectorAll('.preset-btn').forEach(btn => {
   btn.addEventListener('click', () => {
     const preset = btn.dataset.preset;
     const presets = {
-      synthwave: { styleA:'electronic', key:'A', scale:'minor', bpm:100, melodyOsc:'sawtooth', chordOsc:'sawtooth', bassOsc:'sawtooth', cutoff:2000 },
-      lofi:      { styleA:'jazz', key:'F', scale:'dorian', bpm:75, melodyOsc:'triangle', chordOsc:'sine', bassOsc:'sine', cutoff:1500 },
-      jazz:      { styleA:'jazz', key:'Bb', scale:'blues', bpm:140, melodyOsc:'triangle', chordOsc:'sine', bassOsc:'triangle', cutoff:3500 },
-      rock:      { styleA:'pop', key:'E', scale:'major', bpm:120, melodyOsc:'square', chordOsc:'sawtooth', bassOsc:'sawtooth', cutoff:5000 },
-      latin:     { styleA:'world', key:'D', scale:'minor', bpm:110, melodyOsc:'triangle', chordOsc:'triangle', bassOsc:'sine', cutoff:4000 },
+      synthwave: { styleA:'electronic', key:'A', scale:'minor', bpm:100, instruments:{ melody:'synthLead', chord:'synthPad', bass:'subBass' } },
+      lofi:      { styleA:'jazz', key:'F', scale:'dorian', bpm:75, instruments:{ melody:'epiano', chord:'synthPad', bass:'acousticBass' } },
+      jazz:      { styleA:'jazz', key:'Bb', scale:'blues', bpm:140, instruments:{ melody:'epiano', chord:'organ', bass:'acousticBass' } },
+      rock:      { styleA:'pop', key:'E', scale:'major', bpm:120, instruments:{ melody:'guitar', chord:'guitar', bass:'synthBass' } },
+      latin:     { styleA:'world', key:'D', scale:'minor', bpm:110, instruments:{ melody:'flute', chord:'guitar', bass:'acousticBass' } },
     };
     const p = presets[preset];
     if (!p) return;
@@ -2270,11 +2279,12 @@ document.querySelectorAll('.preset-btn').forEach(btn => {
     document.getElementById('keySelect').value = p.key;
     document.getElementById('scaleSelect').value = p.scale;
     document.getElementById('bpmInput').value = p.bpm;
-    document.getElementById('melodyOsc').value = p.melodyOsc;
-    document.getElementById('chordOsc').value = p.chordOsc;
-    document.getElementById('bassOsc').value = p.bassOsc;
-    document.getElementById('filterCutoff').value = p.cutoff;
-    document.getElementById('cutoffVal').textContent = p.cutoff + ' Hz';
+    if (p.instruments) {
+      currentInstruments = { ...p.instruments };
+      document.getElementById('melodyInst').value = currentInstruments.melody;
+      document.getElementById('chordInst').value = currentInstruments.chord;
+      document.getElementById('bassInst').value = currentInstruments.bass;
+    }
     generateAndRender();
   });
 });
