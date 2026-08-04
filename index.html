@@ -354,8 +354,8 @@ canvas { display: block; touch-action: none; }
           <div style="display:flex;align-items:center;gap:16px;justify-content:center;">
             <div style="text-align:center;">
               <div style="font-size:10px;color:#888;margin-bottom:4px;">Master Vol</div>
-              <input type="range" id="masterVol" min="0" max="100" value="80" style="width:150px;">
-              <div style="font-size:10px;color:#555;"><span id="masterVolVal">80%</span></div>
+              <input type="range" id="masterVol" min="0" max="100" value="75" style="width:150px;">
+              <div style="font-size:10px;color:#555;"><span id="masterVolVal">75%</span></div>
             </div>
             <div style="text-align:center;">
               <div style="font-size:10px;color:#888;margin-bottom:4px;">Master Pan</div>
@@ -582,25 +582,28 @@ const DRUM_PATTERNS = {
 
 // Instrument profiles per style
 const INSTRUMENT_PROFILES = {
+  // Each track has: osc type, ADSR, lowpass filter, highpass filter (for frequency separation),
+  // and a carefully tuned gain. The hpFilter is KEY to removing mud — it prevents
+  // each track from bleeding into the frequency range of others.
   pop: {
-    melody:  { osc:'triangle', attack:0.01, decay:0.1, sustain:0.5, release:0.3, filter:6000, gain:0.35 },
-    chord:   { osc:'sawtooth', attack:0.02, decay:0.2, sustain:0.4, release:0.4, filter:3000, gain:0.2 },
-    bass:    { osc:'sawtooth', attack:0.005,decay:0.15,sustain:0.6, release:0.2, filter:800,  gain:0.5 },
+    melody:  { osc:'triangle', attack:0.01, decay:0.08, sustain:0.4, release:0.2, filter:7000, hpFilter:400,  gain:0.22 },
+    chord:   { osc:'sawtooth', attack:0.02, decay:0.15,sustain:0.3, release:0.3, filter:3500, hpFilter:200,  gain:0.14 },
+    bass:    { osc:'sawtooth', attack:0.005,decay:0.1, sustain:0.5, release:0.15,filter:600,  hpFilter:50,   gain:0.30 },
   },
   electronic: {
-    melody:  { osc:'square',   attack:0.005,decay:0.05,sustain:0.3, release:0.15,filter:5000, gain:0.3 },
-    chord:   { osc:'sawtooth', attack:0.01, decay:0.3, sustain:0.2, release:0.5, filter:2000, gain:0.25 },
-    bass:    { osc:'sawtooth', attack:0.002,decay:0.1, sustain:0.7, release:0.1, filter:400,  gain:0.6 },
+    melody:  { osc:'square',   attack:0.005,decay:0.04,sustain:0.25,release:0.1, filter:6000, hpFilter:500,  gain:0.18 },
+    chord:   { osc:'sawtooth', attack:0.01, decay:0.2, sustain:0.15,release:0.3, filter:2500, hpFilter:250,  gain:0.16 },
+    bass:    { osc:'sawtooth', attack:0.002,decay:0.06,sustain:0.5, release:0.08,filter:400,  hpFilter:40,   gain:0.28 },
   },
   jazz: {
-    melody:  { osc:'triangle', attack:0.02, decay:0.15,sustain:0.6, release:0.5, filter:4000, gain:0.3 },
-    chord:   { osc:'sine',     attack:0.03, decay:0.2, sustain:0.7, release:0.6, filter:2500, gain:0.22 },
-    bass:    { osc:'triangle', attack:0.01, decay:0.1, sustain:0.8, release:0.3, filter:600,  gain:0.5 },
+    melody:  { osc:'triangle', attack:0.015,decay:0.1, sustain:0.5, release:0.35,filter:5000, hpFilter:350,  gain:0.20 },
+    chord:   { osc:'sine',     attack:0.02, decay:0.15,sustain:0.55,release:0.4, filter:3000, hpFilter:250,  gain:0.15 },
+    bass:    { osc:'triangle', attack:0.008,decay:0.08,sustain:0.6, release:0.2, filter:500,  hpFilter:40,   gain:0.28 },
   },
   world: {
-    melody:  { osc:'triangle', attack:0.008,decay:0.2, sustain:0.4, release:0.4, filter:5000, gain:0.32 },
-    chord:   { osc:'triangle', attack:0.02, decay:0.25,sustain:0.5, release:0.5, filter:3500, gain:0.2 },
-    bass:    { osc:'sine',     attack:0.01, decay:0.15,sustain:0.7, release:0.25,filter:700,  gain:0.5 },
+    melody:  { osc:'triangle', attack:0.008,decay:0.12,sustain:0.35,release:0.3, filter:5500, hpFilter:400,  gain:0.20 },
+    chord:   { osc:'triangle', attack:0.015,decay:0.18,sustain:0.4, release:0.35,filter:3800, hpFilter:250,  gain:0.14 },
+    bass:    { osc:'sine',     attack:0.008,decay:0.1, sustain:0.6, release:0.2, filter:600,  hpFilter:50,   gain:0.28 },
   },
 };
 
@@ -946,23 +949,84 @@ function initAudio() {
   if (actx) return;
   actx = new (window.AudioContext || window.webkitAudioContext)();
 
-  // Master chain
-  masterGain = actx.createGain(); masterGain.gain.value = 0.8;
-  masterPan = actx.createStereoPanner(); masterPan.pan.value = 0;
-  analyser = actx.createAnalyser(); analyser.fftSize = 1024;
+  // ===== MASTER CHAIN =====
+  // destination ← limiter ← masterPan ← masterGain ← [channel strips]
 
+  // Master compressor/limiter — prevents clipping and glues the mix
+  const masterComp = actx.createDynamicsCompressor();
+  masterComp.threshold.value = -6;   // start compressing at -6dB
+  masterComp.knee.value = 6;
+  masterComp.ratio.value = 8;        // strong ratio for limiting
+  masterComp.attack.value = 0.003;
+  masterComp.release.value = 0.1;
+
+  masterGain = actx.createGain();
+  masterGain.gain.value = 0.75;      // leave headroom
+
+  masterPan = actx.createStereoPanner();
+  masterPan.pan.value = 0;
+
+  analyser = actx.createAnalyser();
+  analyser.fftSize = 1024;
+
+  // Reverb (convolver with generated impulse) for spatial depth
+  const reverbConv = actx.createConvolver();
+  reverbConv.buffer = createImpulseResponse(1.5, 2.0); // 1.5s decay
+  const reverbWet = actx.createGain(); reverbWet.gain.value = 0.15;  // subtle reverb send
+  const reverbDry = actx.createGain(); reverbDry.gain.value = 0.85;
+  reverbConv.connect(masterGain);
+
+  // Chain: masterGain → masterPan → masterComp → analyser → destination
   masterGain.connect(masterPan);
-  masterPan.connect(analyser);
+  masterPan.connect(masterComp);
+  masterComp.connect(analyser);
   analyser.connect(actx.destination);
 
-  // Channel strips
+  // ===== CHANNEL STRIPS with per-track EQ =====
+  // Each track: source → EQ (hp+lp) → gain → pan → (master + reverb send)
+  const trackGains = { melody:0.85, chord:0.7, bass:0.8, drums:0.9 };
   for (const name of ['melody','chord','bass','drums']) {
     const gain = actx.createGain();
+    gain.gain.value = trackGains[name];
+
+    // Per-track EQ for frequency separation
+    const hp = actx.createBiquadFilter();
+    hp.type = 'highpass';
+    // Bass: let lows through, everything else: cut below 200Hz
+    hp.frequency.value = name === 'bass' ? 30 : name === 'drums' ? 60 : 250;
+
+    const lp = actx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = name === 'bass' ? 800 : name === 'drums' ? 12000 : 10000;
+
     const pan = actx.createStereoPanner();
-    gain.connect(pan);
+    pan.pan.value = 0;
+
+    // Reverb send (less for bass and drums)
+    const reverbSend = actx.createGain();
+    reverbSend.gain.value = name === 'bass' ? 0.0 : name === 'drums' ? 0.05 : 0.12;
+
+    hp.connect(lp); lp.connect(gain); gain.connect(pan);
     pan.connect(masterGain);
-    channelNodes[name] = { gain, pan };
+    // Reverb send: tap from gain (post-fader)
+    gain.connect(reverbSend); reverbSend.connect(reverbConv);
+
+    channelNodes[name] = { gain, pan, hp, lp, reverbSend };
   }
+}
+
+// Generate a reverb impulse response (decaying noise)
+function createImpulseResponse(duration, decay) {
+  const sr = actx.sampleRate;
+  const len = Math.floor(sr * duration);
+  const impulse = actx.createBuffer(2, len, sr);
+  for (let ch = 0; ch < 2; ch++) {
+    const data = impulse.getChannelData(ch);
+    for (let i = 0; i < len; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay);
+    }
+  }
+  return impulse;
 }
 
 function ensureAudioRunning() {
@@ -980,115 +1044,216 @@ window.addEventListener('focus', () => { if (actx && actx.state === 'suspended')
 function midiToFreq(midi) { return 440 * Math.pow(2, (midi - 69) / 12); }
 
 // Play a single note with the given instrument profile
+// Uses dual oscillators with slight detune for richness, per-note lowpass+highpass
+// filters for frequency separation, and tight ADSR envelopes to prevent muddiness.
 function playNote(midi, time, duration, velocity, trackType, profile) {
   ensureAudioRunning();
   const freq = midiToFreq(midi);
   const ch = channelNodes[trackType] || channelNodes.melody;
   const vel = (velocity || 90) / 127;
 
-  const osc = actx.createOscillator();
-  osc.type = profile.osc;
-  osc.frequency.setValueAtTime(freq, time);
-
-  const gain = actx.createGain();
+  // Per-note lowpass filter (from profile + UI cutoff)
+  const userCutoff = parseInt(document.getElementById('filterCutoff').value);
+  const filterCutoff = Math.min(profile.filter, userCutoff);
   const filter = actx.createBiquadFilter();
   filter.type = 'lowpass';
-  filter.frequency.setValueAtTime(profile.filter, time);
+  filter.frequency.setValueAtTime(filterCutoff, time);
   filter.Q.setValueAtTime(parseFloat(document.getElementById('filterReso').value), time);
 
-  // ADSR envelope
+  // Per-note highpass for frequency separation
+  const hpFilter = actx.createBiquadFilter();
+  hpFilter.type = 'highpass';
+  hpFilter.frequency.value = profile.hpFilter || 200;
+
+  // Dual oscillator with detune for richness (not more oscillators = less mud)
+  const osc1 = actx.createOscillator();
+  osc1.type = profile.osc;
+  osc1.frequency.setValueAtTime(freq, time);
+  osc1.detune.value = -3; // slight detune
+
+  const osc2 = actx.createOscillator();
+  osc2.type = profile.osc;
+  osc2.frequency.setValueAtTime(freq, time);
+  osc2.detune.value = 3;
+
+  // Mix the two oscillators
+  const oscMix = actx.createGain();
+  oscMix.gain.value = 0.5;
+  const osc1Gain = actx.createGain(); osc1Gain.gain.value = 0.5;
+  const osc2Gain = actx.createGain(); osc2Gain.gain.value = 0.5;
+
+  // Envelope gain
+  const gain = actx.createGain();
+
+  // ADSR — tighter than before to prevent overlap/mud
   const a = profile.attack, d = profile.decay, s = profile.sustain, r = profile.release;
   const dur = Math.max(0.05, duration);
-  gain.gain.setValueAtTime(0, time);
-  gain.gain.linearRampToValueAtTime(vel * profile.gain, time + a);
-  gain.gain.linearRampToValueAtTime(vel * profile.gain * s, time + a + d);
+  const peakGain = vel * profile.gain;
+  gain.gain.setValueAtTime(0.0001, time);
+  gain.gain.linearRampToValueAtTime(peakGain, time + a);
+  gain.gain.linearRampToValueAtTime(peakGain * s, time + a + d);
   if (dur > a + d) {
-    gain.gain.setValueAtTime(vel * profile.gain * s, time + dur);
+    gain.gain.setValueAtTime(peakGain * s, time + dur);
+  } else {
+    gain.gain.setValueAtTime(peakGain * s, time + a + d);
   }
-  gain.gain.exponentialRampToValueAtTime(0.001, time + dur + r);
+  gain.gain.exponentialRampToValueAtTime(0.0001, time + dur + r);
 
-  osc.connect(filter);
+  // Connect: osc1 → osc1Gain → oscMix, osc2 → osc2Gain → oscMix
+  // oscMix → hpFilter → filter → gain → channelStrip
+  osc1.connect(osc1Gain); osc1Gain.connect(oscMix);
+  osc2.connect(osc2Gain); osc2Gain.connect(oscMix);
+  oscMix.connect(hpFilter);
+  hpFilter.connect(filter);
   filter.connect(gain);
   gain.connect(ch.gain);
 
-  osc.start(time);
-  osc.stop(time + dur + r + 0.05);
+  osc1.start(time);
+  osc2.start(time);
+  osc1.stop(time + dur + r + 0.05);
+  osc2.stop(time + dur + r + 0.05);
 }
 
-// Play drum hit
+// Play drum hit — each drum type has its own synthesis chain
+// with proper EQ to keep them punchy and separated.
 function playDrum(drumType, time, velocity) {
   ensureAudioRunning();
   const ch = channelNodes.drums;
   const vel = (velocity || 100) / 127;
 
   if (drumType === 'kick') {
+    // Punchy kick: pitch sweep from 120Hz → 45Hz, with a click for attack
     const osc = actx.createOscillator();
     const gain = actx.createGain();
-    osc.frequency.setValueAtTime(150, time);
-    osc.frequency.exponentialRampToValueAtTime(50, time + 0.1);
-    gain.gain.setValueAtTime(vel * 0.8, time);
-    gain.gain.exponentialRampToValueAtTime(0.001, time + 0.15);
-    osc.connect(gain); gain.connect(ch.gain);
+    const clickGain = actx.createGain();
+
+    osc.frequency.setValueAtTime(120, time);
+    osc.frequency.exponentialRampToValueAtTime(45, time + 0.08);
+    osc.frequency.exponentialRampToValueAtTime(30, time + 0.15);
+
+    gain.gain.setValueAtTime(vel * 0.7, time);
+    gain.gain.exponentialRampToValueAtTime(0.001, time + 0.18);
+
+    // Click for attack definition
+    clickGain.gain.setValueAtTime(vel * 0.3, time);
+    clickGain.gain.exponentialRampToValueAtTime(0.001, time + 0.005);
+    const clickOsc = actx.createOscillator();
+    clickOsc.frequency.value = 2000;
+    clickOsc.connect(clickGain); clickGain.connect(ch.gain);
+
+    // Lowpass to keep kick focused below 200Hz
+    const lp = actx.createBiquadFilter();
+    lp.type = 'lowpass'; lp.frequency.value = 300;
+
+    osc.connect(lp); lp.connect(gain); gain.connect(ch.gain);
     osc.start(time); osc.stop(time + 0.2);
+    clickOsc.start(time); clickOsc.stop(time + 0.01);
 
   } else if (drumType === 'snare') {
-    // Noise burst + tone
-    const noiseBuf = actx.createBuffer(1, actx.sampleRate * 0.2, actx.sampleRate);
+    // Crisp snare: two-band noise (high crack + body) + tone
+    const noiseBuf = actx.createBuffer(1, actx.sampleRate * 0.15, actx.sampleRate);
     const nd = noiseBuf.getChannelData(0);
     for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
     const noise = actx.createBufferSource(); noise.buffer = noiseBuf;
-    const noiseFilter = actx.createBiquadFilter(); noiseFilter.type = 'highpass'; noiseFilter.frequency.value = 1000;
-    const noiseGain = actx.createGain();
-    noiseGain.gain.setValueAtTime(vel * 0.5, time);
-    noiseGain.gain.exponentialRampToValueAtTime(0.001, time + 0.1);
-    noise.connect(noiseFilter); noiseFilter.connect(noiseGain); noiseGain.connect(ch.gain);
-    noise.start(time); noise.stop(time + 0.15);
 
-    // Tone component
-    const osc = actx.createOscillator(); osc.frequency.value = 200;
+    // High crack: band-passed around 4kHz
+    const crackFilter = actx.createBiquadFilter();
+    crackFilter.type = 'bandpass'; crackFilter.frequency.value = 4000; crackFilter.Q.value = 2;
+    const crackGain = actx.createGain();
+    crackGain.gain.setValueAtTime(vel * 0.4, time);
+    crackGain.gain.exponentialRampToValueAtTime(0.001, time + 0.08);
+
+    // Body: low-passed noise around 200Hz
+    const bodyFilter = actx.createBiquadFilter();
+    bodyFilter.type = 'lowpass'; bodyFilter.frequency.value = 400;
+    const bodyGain = actx.createGain();
+    bodyGain.gain.setValueAtTime(vel * 0.25, time);
+    bodyGain.gain.exponentialRampToValueAtTime(0.001, time + 0.1);
+
+    noise.connect(crackFilter); crackFilter.connect(crackGain); crackGain.connect(ch.gain);
+    noise.connect(bodyFilter); bodyFilter.connect(bodyGain); bodyGain.connect(ch.gain);
+
+    // Tone component (180Hz)
+    const osc = actx.createOscillator(); osc.type = 'triangle'; osc.frequency.value = 180;
     const og = actx.createGain();
-    og.gain.setValueAtTime(vel * 0.3, time);
-    og.gain.exponentialRampToValueAtTime(0.001, time + 0.08);
+    og.gain.setValueAtTime(vel * 0.2, time);
+    og.gain.exponentialRampToValueAtTime(0.001, time + 0.06);
     osc.connect(og); og.connect(ch.gain);
-    osc.start(time); osc.stop(time + 0.1);
+
+    noise.start(time); noise.stop(time + 0.15);
+    osc.start(time); osc.stop(time + 0.08);
 
   } else if (drumType === 'hat' || drumType === 'openhat') {
+    // Bright hats: high-passed noise at 8kHz with short decay
     const noiseBuf = actx.createBuffer(1, actx.sampleRate * 0.1, actx.sampleRate);
     const nd = noiseBuf.getChannelData(0);
     for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
     const noise = actx.createBufferSource(); noise.buffer = noiseBuf;
-    const filter = actx.createBiquadFilter(); filter.type = 'highpass'; filter.frequency.value = 7000;
+    const hp = actx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 8000;
+    const bp = actx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 10000; bp.Q.value = 0.5;
     const gain = actx.createGain();
-    const decay = drumType === 'openhat' ? 0.15 : 0.04;
-    gain.gain.setValueAtTime(vel * 0.3, time);
+    const decay = drumType === 'openhat' ? 0.12 : 0.03;
+    gain.gain.setValueAtTime(vel * 0.25, time);
     gain.gain.exponentialRampToValueAtTime(0.001, time + decay);
-    noise.connect(filter); filter.connect(gain); gain.connect(ch.gain);
+    noise.connect(hp); hp.connect(bp); bp.connect(gain); gain.connect(ch.gain);
     noise.start(time); noise.stop(time + decay + 0.02);
 
-  } else if (drumType === 'ride' || drumType === 'tom') {
-    const osc = actx.createOscillator();
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(drumType === 'ride' ? 600 : 200, time);
+  } else if (drumType === 'ride') {
+    // Shimmering ride: metallic multi-partial
+    const osc1 = actx.createOscillator(); osc1.type = 'square'; osc1.frequency.value = 800;
+    const osc2 = actx.createOscillator(); osc2.type = 'square'; osc2.frequency.value = 540;
+    const osc3 = actx.createOscillator(); osc3.type = 'square'; osc3.frequency.value = 1100;
+    const mixGain = actx.createGain(); mixGain.gain.value = 0.15;
+    const hp = actx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 600;
     const gain = actx.createGain();
-    gain.gain.setValueAtTime(vel * 0.25, time);
-    gain.gain.exponentialRampToValueAtTime(0.001, time + 0.3);
-    osc.connect(gain); gain.connect(ch.gain);
-    osc.start(time); osc.stop(time + 0.35);
+    gain.gain.setValueAtTime(vel * 0.2, time);
+    gain.gain.exponentialRampToValueAtTime(0.001, time + 0.25);
+    osc1.connect(mixGain); osc2.connect(mixGain); osc3.connect(mixGain);
+    mixGain.connect(hp); hp.connect(gain); gain.connect(ch.gain);
+    osc1.start(time); osc2.start(time); osc3.start(time);
+    osc1.stop(time + 0.3); osc2.stop(time + 0.3); osc3.stop(time + 0.3);
+
+  } else if (drumType === 'tom') {
+    // Tom: pitched oscillator with quick pitch drop
+    const osc = actx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(220, time);
+    osc.frequency.exponentialRampToValueAtTime(120, time + 0.1);
+    const lp = actx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 500;
+    const gain = actx.createGain();
+    gain.gain.setValueAtTime(vel * 0.3, time);
+    gain.gain.exponentialRampToValueAtTime(0.001, time + 0.2);
+    osc.connect(lp); lp.connect(gain); gain.connect(ch.gain);
+    osc.start(time); osc.stop(time + 0.25);
 
   } else if (drumType === 'clap') {
+    // Layered clap: 3 quick noise bursts + a tail
     for (let i = 0; i < 3; i++) {
-      const t = time + i * 0.01;
+      const t = time + i * 0.012;
       const noiseBuf = actx.createBuffer(1, actx.sampleRate * 0.05, actx.sampleRate);
       const nd = noiseBuf.getChannelData(0);
       for (let j = 0; j < nd.length; j++) nd[j] = Math.random() * 2 - 1;
       const noise = actx.createBufferSource(); noise.buffer = noiseBuf;
-      const filter = actx.createBiquadFilter(); filter.type = 'bandpass'; filter.frequency.value = 1500;
+      const filter = actx.createBiquadFilter();
+      filter.type = 'bandpass'; filter.frequency.value = 1800; filter.Q.value = 1.5;
       const gain = actx.createGain();
-      gain.gain.setValueAtTime(vel * 0.3, t);
-      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.03);
+      gain.gain.setValueAtTime(vel * 0.25, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.02);
       noise.connect(filter); filter.connect(gain); gain.connect(ch.gain);
-      noise.start(t); noise.stop(t + 0.04);
+      noise.start(t); noise.stop(t + 0.03);
     }
+    // Tail
+    const tailBuf = actx.createBuffer(1, actx.sampleRate * 0.1, actx.sampleRate);
+    const td = tailBuf.getChannelData(0);
+    for (let j = 0; j < td.length; j++) td[j] = Math.random() * 2 - 1;
+    const tailNoise = actx.createBufferSource(); tailNoise.buffer = tailBuf;
+    const tailFilter = actx.createBiquadFilter();
+    tailFilter.type = 'bandpass'; tailFilter.frequency.value = 1500; tailFilter.Q.value = 0.7;
+    const tailGain = actx.createGain();
+    tailGain.gain.setValueAtTime(vel * 0.15, time + 0.04);
+    tailGain.gain.exponentialRampToValueAtTime(0.001, time + 0.1);
+    tailNoise.connect(tailFilter); tailFilter.connect(tailGain); tailGain.connect(ch.gain);
+    tailNoise.start(time + 0.04); tailNoise.stop(time + 0.12);
   }
 }
 
@@ -1147,7 +1312,13 @@ function generateComposition(styleA, styleB, key, scaleName, bpm, bars, imported
     const rootNote = scaleNotes[degree % scaleNotes.length] + 48; // octave 4
     const chordType = chordPrefs[degree % chordPrefs.length];
     const chordIntervals = CHORDS[chordType] || CHORDS.maj;
-    const chordNotes = chordIntervals.map(iv => rootNote + iv);
+    // Voice chords with spread: root lower, upper notes up an octave
+    // This prevents the dense midrange buildup that makes chords muddy
+    const chordNotes = chordIntervals.map((iv, i) => {
+      if (i === 0) return rootNote;           // root stays in octave 4
+      if (i === 1) return rootNote + iv;      // 3rd in same octave
+      return rootNote + iv + 12;              // 7th, 9th up an octave for clarity
+    });
     chords.push({
       bar, root: rootNote, type: chordType, notes: chordNotes,
       startTick: bar * PPQ * 4, durationTicks: PPQ * 4,
