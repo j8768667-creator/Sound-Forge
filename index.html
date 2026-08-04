@@ -5,23 +5,99 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="MIDI Forge Studio">
+<meta name="apple-mobile-web-app-title" content="MIDI Forge">
 <title>MIDI Forge — Algorithmic Composition Studio</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <style>
-/* ===== GLOBAL RESET & IPAD FIXES ===== */
+/* ===== RESET & GLOBAL ===== */
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; margin: 0; padding: 0; }
 input, select, textarea { -webkit-user-select: text; user-select: text; }
 html, body {
   font-family: -apple-system, 'SF Pro Display', 'Inter', system-ui, sans-serif;
   touch-action: manipulation; overscroll-behavior: none;
-  width: 100%; height: 100dvh; overflow: hidden;
+  width: 100%; height: 100%; overflow: hidden;
   background: #08080c; color: #d4d4e0;
-  padding-top: env(safe-area-inset-top);
-  padding-bottom: env(safe-area-inset-bottom);
 }
-body { display: flex; flex-direction: column; }
+html { height: 100dvh; }
+body { height: 100dvh; display: flex; flex-direction: column; }
 
+/* ===== SCROLLBARS ===== */
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #333; border-radius: 2px; }
+
+/* ===== FORM ELEMENTS ===== */
+input[type=range] {
+  -webkit-appearance: none; appearance: none; background: transparent; cursor: pointer;
+  height: 32px; touch-action: manipulation; width: 100%;
+}
+input[type=range]::-webkit-slider-runnable-track { height: 4px; background: #222; border-radius: 2px; }
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none; margin-top: -6px; height: 16px; width: 16px;
+  border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px var(--accent-glow);
+}
+select, input[type=number], input[type=text] {
+  background: #1a1a24; border: 1px solid #2a2a36; color: #d4d4e0;
+  border-radius: 6px; padding: 6px 10px; font-size: 13px; min-height: 44px; width: 100%;
+}
+select:focus, input:focus { outline: none; border-color: var(--accent); }
+
+/* ===== UTILITY ===== */
+.touch-target { min-height: 44px; min-width: 44px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  border-radius: 8px; font-size: 13px; font-weight: 600; min-height: 44px; padding: 0 14px;
+  transition: all .15s; cursor: pointer; border: 1px solid #2a2a36; background: #14141c; color: #aaa;
+}
+.btn:active { transform: scale(.95); }
+.btn:hover { border-color: #444; color: #fff; }
+.btn-primary { background: var(--accent); color: #000; border-color: var(--accent); }
+.btn-primary:hover { filter: brightness(1.1); }
+.btn-danger { border-color: #ff4444; color: #ff4444; }
+.btn-danger:hover { background: #ff444420; }
+
+/* ===== LAYOUT ===== */
+.app-header { flex-shrink: 0; height: 56px; display: flex; align-items: center; gap: 10px; padding: 0 14px;
+  background: #0c0c14; border-bottom: 1px solid #1a1a24; overflow-x: auto; }
+.app-footer { flex-shrink: 0; min-height: 64px; display: flex; align-items: center; gap: 10px; padding: 6px 14px;
+  background: #0c0c14; border-top: 1px solid #1a1a24; overflow-x: auto; }
+.app-main { flex: 1; min-height: 0; display: flex; overflow: hidden; }
+.app-sidebar-left { width: 280px; flex-shrink: 0; background: #0a0a10; border-right: 1px solid #1a1a24;
+  overflow-y: auto; overflow-x: hidden; padding: 12px; }
+.app-sidebar-right { width: 200px; flex-shrink: 0; background: #0a0a10; border-left: 1px solid #1a1a24;
+  overflow-y: auto; overflow-x: hidden; padding: 12px; }
+.app-center { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; }
+
+/* ===== TAB BAR ===== */
+.tab-bar { flex-shrink: 0; display: flex; gap: 2px; padding: 4px 8px 0 8px; border-bottom: 1px solid #1a1a24; overflow-x: auto; }
+.tab-btn { padding: 8px 16px; font-size: 13px; font-weight: 600; color: #666; white-space: nowrap;
+  border-bottom: 2px solid transparent; cursor: pointer; min-height: 40px; display: flex; align-items: center; }
+.tab-btn.active { color: var(--accent); border-color: var(--accent); }
+.tab-btn:hover { color: #aaa; }
+
+/* ===== STEP SEQUENCER ===== */
+.seq-grid { display: grid; gap: 2px; padding: 10px; user-select: none; }
+.seq-cell { width: 100%; aspect-ratio: 1; border: 1px solid #1a1a24; border-radius: 4px;
+  background: #12121a; cursor: pointer; transition: background .1s, border-color .1s; touch-action: manipulation; }
+.seq-cell:active { transform: scale(.9); }
+.seq-cell.active { background: var(--accent); border-color: var(--accent); box-shadow: 0 0 6px var(--accent-glow); }
+.seq-cell.playhead { outline: 2px solid #fff; outline-offset: -2px; }
+.seq-label { font-size: 10px; color: #555; text-align: right; padding-right: 6px; display: flex; align-items: center;
+  justify-content: flex-end; user-select: none; }
+
+/* ===== MIXER ===== */
+.mixer-strip { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 4px;
+  border-radius: 8px; background: #11111a; border: 1px solid #1a1a24; min-width: 70px; }
+.mixer-label { font-size: 9px; color: #888; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; }
+.mixer-fader { width: 40px; height: 100px; position: relative; background: #1a1a24; border-radius: 4px; cursor: pointer; touch-action: none; }
+.mixer-fader .fill { position: absolute; bottom: 0; left: 0; right: 0; background: var(--accent); border-radius: 4px; opacity: .3; }
+.mixer-fader .handle { position: absolute; left: -4px; right: -4px; height: 20px; background: #333; border-radius: 4px;
+  border: 1px solid #555; }
+.mixer-pan { width: 50px; }
+
+/* ===== VISUALIZER ===== */
+canvas { display: block; touch-action: none; }
+
+/* ===== ACCENTS & PANELS ===== */
 :root {
   --accent: #00d9ff;
   --accent-glow: rgba(0,217,255,.3);
@@ -31,191 +107,263 @@ body { display: flex; flex-direction: column; }
   --drum-color: #ffaa00;
 }
 
-/* ===== SCROLLBARS ===== */
-::-webkit-scrollbar { width: 4px; height: 4px; }
-::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: #2a2a36; border-radius: 2px; }
+.panel { background: #0c0c14; border: 1px solid #1a1a24; border-radius: 8px; padding: 12px; margin-bottom: 10px; }
+.panel-title { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: #666; font-weight: 700; margin-bottom: 8px; }
+.section-label { font-size: 11px; color: #555; font-weight: 600; margin-bottom: 4px; }
 
-/* ===== UI COMPONENTS ===== */
-.btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  border-radius: 8px; font-size: 13px; font-weight: 600; min-height: 40px; padding: 0 12px;
-  transition: all .15s ease; cursor: pointer; border: 1px solid #2a2a36; background: #14141c; color: #aaa;
-}
-.btn:active { transform: scale(.96); }
-.btn:hover { border-color: #444; color: #fff; }
-.btn-primary { background: var(--accent); color: #000; border-color: var(--accent); }
-.btn-primary:hover { filter: brightness(1.1); }
-.btn-danger { border-color: #ff4444; color: #ff4444; }
+.file-drop { border: 2px dashed #2a2a36; border-radius: 8px; padding: 14px; text-align: center; cursor: pointer; transition: border-color .2s; }
+.file-drop:hover, .file-drop.dragover { border-color: var(--accent); }
+.file-drop-icon { font-size: 24px; margin-bottom: 4px; }
+.file-drop-text { font-size: 12px; color: #777; }
 
-select, input[type=number], input[type=text] {
-  background: #1a1a24; border: 1px solid #2a2a36; color: #d4d4e0;
-  border-radius: 6px; padding: 6px 8px; font-size: 13px; min-height: 38px; width: 100%;
-}
-select:focus, input:focus { outline: none; border-color: var(--accent); }
-
-input[type=range] {
-  -webkit-appearance: none; appearance: none; background: transparent; cursor: pointer; height: 24px; width: 100%;
-}
-input[type=range]::-webkit-slider-runnable-track { height: 4px; background: #222; border-radius: 2px; }
-input[type=range]::-webkit-slider-thumb {
-  -webkit-appearance: none; margin-top: -6px; height: 16px; width: 16px; border-radius: 50%;
-  background: var(--accent); box-shadow: 0 0 8px var(--accent-glow);
-}
-
-/* ===== LAYOUT & PANELS ===== */
-.app-header { height: 50px; flex-shrink: 0; display: flex; align-items: center; gap: 8px; padding: 0 12px; background: #0c0c14; border-bottom: 1px solid #1a1a24; }
-.app-footer { height: 56px; flex-shrink: 0; display: flex; align-items: center; gap: 8px; padding: 0 12px; background: #0c0c14; border-top: 1px solid #1a1a24; }
-.app-main { flex: 1; min-height: 0; display: flex; overflow: hidden; position: relative; }
-
-.app-sidebar-left { width: 260px; flex-shrink: 0; background: #0a0a10; border-right: 1px solid #1a1a24; overflow-y: auto; padding: 10px; }
-.app-sidebar-right { width: 220px; flex-shrink: 0; background: #0a0a10; border-left: 1px solid #1a1a24; overflow-y: auto; padding: 10px; }
-.app-center { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; background: #050508; }
-
-.panel { background: #0c0c14; border: 1px solid #1a1a24; border-radius: 8px; padding: 10px; margin-bottom: 8px; }
-.panel-title { font-size: 10px; text-transform: uppercase; letter-spacing: 1px; color: #666; font-weight: 700; margin-bottom: 6px; }
-
-/* ===== TAB BAR ===== */
-.tab-bar { flex-shrink: 0; display: flex; gap: 2px; padding: 4px 8px 0 8px; border-bottom: 1px solid #1a1a24; background: #0a0a10; }
-.tab-btn { padding: 6px 14px; font-size: 12px; font-weight: 600; color: #666; border-bottom: 2px solid transparent; cursor: pointer; }
-.tab-btn.active { color: var(--accent); border-color: var(--accent); }
-
-/* ===== SEQUENCER GRID ===== */
-.seq-grid-compact { display: grid; grid-template-columns: 70px repeat(16, 1fr); gap: 3px; padding: 8px; }
-.seq-cell-compact { height: 26px; border: 1px solid #1a1a24; border-radius: 3px; background: #12121a; cursor: pointer; }
-.seq-cell-compact.active { background: var(--drum-color); box-shadow: 0 0 6px rgba(255,170,0,.4); }
-.seq-cell-compact.playhead { outline: 1px solid #fff; }
-.seq-label { font-size: 10px; color: #888; text-align: right; padding-right: 6px; display: flex; align-items: center; justify-content: flex-end; font-weight: 700; }
+.start-screen { position: fixed; inset: 0; background: linear-gradient(135deg, #06060a 0%, #0c0c14 100%);
+  z-index: 300; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; }
+.start-logo { font-size: 32px; font-weight: 800; letter-spacing: 2px; color: var(--accent); text-shadow: 0 0 20px var(--accent-glow); }
+.start-sub { font-size: 14px; color: #555; text-align: center; max-width: 400px; line-height: 1.6; }
+.start-btn { width: 220px; }
 
 .hidden { display: none !important; }
+
+@media (max-width: 1024px) {
+  .app-sidebar-left, .app-sidebar-right { position: absolute; top: 0; bottom: 0; z-index: 50; }
+  .app-sidebar-left { left: 0; transform: translateX(-100%); transition: transform .2s; }
+  .app-sidebar-right { right: 0; transform: translateX(100%); transition: transform .2s; }
+  .app-sidebar-left.open { transform: translateX(0); box-shadow: 4px 0 20px rgba(0,0,0,.5); }
+  .app-sidebar-right.open { transform: translateX(0); box-shadow: -4px 0 20px rgba(0,0,0,.5); }
+}
 </style>
 </head>
 <body>
 
+<div id="startScreen" class="start-screen">
+  <div class="start-logo">⬡ MIDI FORGE</div>
+  <div class="start-sub">Algorithmic Composition & Mashup Studio<br>Compose, blend styles, import MIDI/Audio, and export multi-track arrangements.</div>
+  <button id="startBtn" class="btn btn-primary start-btn touch-target">▶ Enter Studio</button>
+</div>
+
 <div class="app-header">
-  <div style="font-weight:800;color:var(--accent);letter-spacing:1px;font-size:15px;">⬡ MIDI FORGE</div>
-  
-  <div style="display:flex;align-items:center;gap:4px;margin-left:8px;">
-    <span style="font-size:10px;color:#666;font-weight:700;">STYLE A</span>
-    <select id="styleA" style="width:110px;">
+  <button id="toggleLeft" class="btn touch-target" style="min-width:44px;padding:0 10px;">☰</button>
+  <div style="font-weight:800;color:var(--accent);letter-spacing:1px;font-size:16px;white-space:nowrap;">⬡ FORGE</div>
+  <div style="width:1px;height:24px;background:#2a2a36;margin:0 4px;"></div>
+
+  <div style="display:flex;align-items:center;gap:6px;white-space:nowrap;">
+    <span style="font-size:11px;color:#666;font-weight:600;">STYLE</span>
+    <select id="styleA" style="width:auto;min-width:120px;">
       <option value="pop">Pop / Rock</option>
-      <option value="electronic">Electronic</option>
-      <option value="ambient" selected>Ambient</option>
-      <option value="indie">Indie Rock</option>
-      <option value="jazz">Jazz</option>
-      <option value="world">World</option>
+      <option value="electronic" selected>Electronic / Dance</option>
+      <option value="jazz">Jazz / Blues</option>
+      <option value="world">World / Traditional</option>
+    </select>
+    <span id="blendArrow" style="display:none;color:#666;">×</span>
+    <select id="styleB" style="display:none;width:auto;min-width:120px;">
+      <option value="pop">Pop / Rock</option>
+      <option value="electronic">Electronic / Dance</option>
+      <option value="jazz">Jazz / Blues</option>
+      <option value="world">World / Traditional</option>
     </select>
   </div>
 
-  <div style="display:flex;align-items:center;gap:4px;">
-    <select id="keySelect" style="width:55px;">
-      <option>C</option><option>C#</option><option>D</option><option>Eb</option><option selected>E</option>
-      <option>F</option><option>F#</option><option>G</option><option>Ab</option><option>A</option><option>Bb</option><option>B</option>
-    </select>
-    <select id="scaleSelect" style="width:85px;">
-      <option value="major">Major</option>
-      <option value="minor" selected>Minor</option>
-      <option value="harmonicMinor">Harm Min</option>
-      <option value="pentatonic">Pentatonic</option>
-    </select>
-  </div>
-
-  <div style="display:flex;align-items:center;gap:4px;">
-    <span style="font-size:10px;color:#666;font-weight:700;">BPM</span>
-    <input type="number" id="bpmInput" value="110" min="40" max="240" style="width:55px;text-align:center;color:var(--accent);font-weight:700;">
-  </div>
+  <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:#aaa;cursor:pointer;white-space:nowrap;">
+    <input type="checkbox" id="hybridToggle" style="width:18px;height:18px;accent-color:var(--accent);">
+    <span>Hybrid Blend</span>
+  </label>
 
   <div style="flex:1;"></div>
-  <button id="generateBtn" class="btn btn-primary">⚡ Regenerate</button>
-  <button id="toggleRight" class="btn" style="padding:0 8px;">⚙ FX & Inst</button>
+
+  <div style="display:flex;align-items:center;gap:6px;white-space:nowrap;">
+    <select id="keySelect" style="width:auto;min-width:60px;">
+      <option>C</option><option>C#</option><option>D</option><option>Eb</option><option>E</option>
+      <option>F</option><option>F#</option><option>G</option><option>Ab</option><option>A</option>
+      <option>Bb</option><option>B</option>
+    </select>
+    <select id="scaleSelect" style="width:auto;min-width:90px;">
+      <option value="major" selected>Major</option>
+      <option value="minor">Natural Min</option>
+      <option value="harmonicMinor">Harm Minor</option>
+      <option value="dorian">Dorian</option>
+      <option value="mixolydian">Mixolydian</option>
+      <option value="blues">Blues</option>
+      <option value="pentatonic">Pentatonic</option>
+      <option value="minorPentatonic">Min Pentatonic</option>
+      <option value="phrygian">Phrygian</option>
+      <option value="lydian">Lydian</option>
+      <option value="locrian">Locrian</option>
+      <option value="melodicMinor">Melodic Minor</option>
+    </select>
+  </div>
+
+  <div style="display:flex;align-items:center;gap:4px;white-space:nowrap;">
+    <span style="font-size:11px;color:#666;font-weight:600;">BPM</span>
+    <input type="number" id="bpmInput" value="120" min="40" max="240" style="width:60px;text-align:center;color:var(--accent);font-weight:700;">
+  </div>
+
+  <div style="width:1px;height:24px;background:#2a2a36;margin:0 4px;"></div>
+  <button id="generateBtn" class="btn btn-primary touch-target">⚡ Generate</button>
+  <button id="toggleRight" class="btn touch-target" style="min-width:44px;padding:0 10px;">⚙</button>
 </div>
 
 <div class="app-main">
 
-  <div class="app-sidebar-left">
+  <div id="leftPanel" class="app-sidebar-left">
     <div class="panel">
-      <div class="panel-title">📂 Media Import</div>
-      <label class="btn" style="width:100%;margin-bottom:6px;font-size:11px;">
-        🎵 Import WAV / Video / MIDI
-        <input type="file" id="mediaInput" accept=".mid,.midi,.wav,.mp4,.mov,.webm,audio/*,video/*" style="display:none;">
-      </label>
-      <div id="fileInfo" style="font-size:10px;color:#888;">Supports WAV audio & MP4/MOV video extraction.</div>
+      <div class="panel-title">📂 Import</div>
+      <div id="midiDrop" class="file-drop" style="margin-bottom:10px;">
+        <div class="file-drop-icon">🎵</div>
+        <div class="file-drop-text">Import MIDI (.mid)</div>
+        <input type="file" id="midiInput" accept=".mid,.midi,audio/midi,audio/x-midi,audio/mid,file/midi" multiple style="display:none;">
+      </div>
+      <div id="midiFileList" style="font-size:11px;color:#888;margin-bottom:8px;"></div>
+
+      <div id="wavDrop" class="file-drop">
+        <div class="file-drop-icon">🔊</div>
+        <div class="file-drop-text">Import Audio/Video</div>
+        <input type="file" id="wavInput" accept="audio/*,video/*,.wav,.mp4,.mov,.webm,.mid" style="display:none;">
+      </div>
+      <div id="wavFileName" style="font-size:11px;color:#888;margin-top:6px;"></div>
     </div>
 
     <div class="panel">
-      <div class="panel-title">🪄 Arpeggiator</div>
-      <div style="font-size:10px;color:#666;margin-bottom:2px;">Mode</div>
-      <select id="arpMode" style="margin-bottom:6px;">
-        <option value="off">Off</option>
-        <option value="up">Up</option>
-        <option value="down">Down</option>
-        <option value="updown">Up / Down</option>
-        <option value="random">Random</option>
+      <div class="panel-title">📏 Arrangement Length</div>
+      <div style="display:flex;flex-wrap:wrap;gap:4px;">
+        <button class="btn length-btn touch-target" data-bars="4" style="min-width:50px;">4</button>
+        <button class="btn length-btn touch-target" data-bars="8" style="min-width:50px;">8</button>
+        <button class="btn length-btn touch-target active" data-bars="16" style="min-width:50px;">16</button>
+        <button class="btn length-btn touch-target" data-bars="32" style="min-width:50px;">32</button>
+        <button class="btn length-btn touch-target" data-bars="64" style="min-width:50px;">64</button>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;margin-top:8px;">
+        <span style="font-size:11px;color:#666;">Custom:</span>
+        <input type="number" id="customBars" value="16" min="1" max="256" style="width:60px;text-align:center;">
+        <button class="btn touch-target" id="setCustomBars" style="min-width:50px;padding:0 8px;">Set</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">🎨 Articulation</div>
+      <div class="section-label">Velocity Curve</div>
+      <select id="velocityCurve" style="margin-bottom:8px;">
+        <option value="flat">Flat</option>
+        <option value="accent">Accent Downbeats</option>
+        <option value="humanize">Humanised</option>
+        <option value="crescendo">Crescendo</option>
       </select>
-      <div style="font-size:10px;color:#666;margin-bottom:2px;">Rate</div>
-      <select id="arpRate">
-        <option value="4">1/4</option>
-        <option value="8">1/8</option>
-        <option value="16" selected>1/16</option>
+      <div class="section-label">Legato / Staccato</div>
+      <input type="range" id="legatoSlider" min="0" max="100" value="50">
+      <div style="display:flex;justify-content:space-between;font-size:10px;color:#555;">
+        <span>Staccato</span><span>Legato</span>
+      </div>
+      <div class="section-label" style="margin-top:8px;">Humanisation (timing)</div>
+      <input type="range" id="humanizeSlider" min="0" max="100" value="20">
+      <div class="section-label" style="margin-top:8px;">Quantise Grid</div>
+      <select id="quantiseGrid">
+        <option value="16">1/16 (Straight)</option>
+        <option value="16t">1/16 (Triplet)</option>
+        <option value="8">1/8 (Straight)</option>
+        <option value="8t">1/8 (Triplet)</option>
         <option value="32">1/32</option>
+        <option value="off">Off (Free)</option>
       </select>
     </div>
 
-    <div class="panel">
-      <div class="panel-title">🎛️ Sound Shaping & FX</div>
-      <div style="font-size:10px;color:#666;">Filter Cutoff</div>
-      <input type="range" id="filterCutoff" min="200" max="8000" value="3500">
-      <div style="font-size:10px;color:#666;margin-top:4px;">Delay Wet</div>
-      <input type="range" id="delayWet" min="0" max="100" value="25">
-      <div style="font-size:10px;color:#666;margin-top:4px;">Reverb Wet</div>
-      <input type="range" id="reverbWet" min="0" max="100" value="35">
+    <div class="panel" id="wavPanel" style="display:none;">
+      <div class="panel-title">🌊 WAV Influence</div>
+      <div style="font-size:11px;color:#888;line-height:1.5;">
+        Detected tempo: <span id="detectedBpm" style="color:var(--accent);font-weight:700;">--</span><br>
+        Detected transients: <span id="detectedTransients" style="color:var(--accent);">--</span><br>
+        RMS energy: <span id="detectedRms" style="color:var(--accent);">--</span>
+      </div>
+      <div class="section-label" style="margin-top:8px;">Influence Amount</div>
+      <input type="range" id="wavInfluence" min="0" max="100" value="50">
     </div>
   </div>
 
   <div class="app-center">
     <div class="tab-bar">
-      <div class="tab-btn active" id="tabRollBtn">🎹 Interactive MIDI Sequencer</div>
-      <div class="tab-btn" id="tabDrumBtn">🥁 Compact Drum Matrix</div>
+      <div class="tab-btn active" data-tab="sequencer">🥁 Sequencer</div>
+      <div class="tab-btn" data-tab="mixer">🎚️ Mixer</div>
+      <div class="tab-btn" data-tab="visualizer">🎹 Visualizer</div>
+      <div class="tab-btn" data-tab="arrangement">🎼 Arrangement</div>
     </div>
 
-    <div id="pianoRollTab" style="flex:1;position:relative;display:flex;flex-direction:column;overflow:hidden;">
-      <canvas id="pianoRollCanvas" style="flex:1;width:100%;height:100%;cursor:pointer;"></canvas>
+    <div id="tab-sequencer" class="tab-content" style="flex:1;overflow:auto;">
+      <div style="padding:10px;">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
+          <span style="font-size:13px;font-weight:700;color:#aaa;">Step Sequencer</span>
+          <span style="font-size:11px;color:#555;">— Tap cells to toggle.</span>
+          <div style="flex:1;"></div>
+          <button id="seqClear" class="btn btn-danger touch-target" style="min-width:auto;padding:0 12px;font-size:11px;">Clear</button>
+          <button id="seqRandom" class="btn touch-target" style="min-width:auto;padding:0 12px;font-size:11px;">🎲 Random</button>
+        </div>
+        <div id="seqGrid" class="seq-grid"></div>
+      </div>
     </div>
 
-    <div id="drumTab" class="hidden" style="flex:1;padding:10px;overflow-y:auto;">
-      <div class="panel-title">16-Step Drum Grid</div>
-      <div id="drumGridContainer" class="seq-grid-compact"></div>
+    <div id="tab-mixer" class="tab-content hidden" style="flex:1;overflow:auto;">
+      <div style="padding:16px;">
+        <div style="font-size:14px;font-weight:700;color:#aaa;margin-bottom:14px;">Visual Mixer Panel</div>
+        <div id="mixerStrips" style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;"></div>
+        <div style="margin-top:20px;">
+          <div class="panel-title">Master</div>
+          <div style="display:flex;align-items:center;gap:16px;justify-content:center;">
+            <div style="text-align:center;">
+              <div style="font-size:10px;color:#888;margin-bottom:4px;">Master Vol</div>
+              <input type="range" id="masterVol" min="0" max="100" value="75" style="width:150px;">
+              <div style="font-size:10px;color:#555;"><span id="masterVolVal">75%</span></div>
+            </div>
+            <div style="text-align:center;">
+              <div style="font-size:10px;color:#888;margin-bottom:4px;">Master Pan</div>
+              <input type="range" id="masterPan" min="-50" max="50" value="0" style="width:150px;">
+              <div style="font-size:10px;color:#555;">C</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="tab-visualizer" class="tab-content hidden" style="flex:1;display:flex;flex-direction:column;overflow:hidden;">
+      <div style="padding:10px 10px 0;">
+        <div style="font-size:13px;font-weight:700;color:#aaa;">Dual-Lane Piano Roll</div>
+        <div style="font-size:11px;color:#555;">Top: Melody · Bottom: Chords</div>
+      </div>
+      <canvas id="vizCanvas" style="flex:1;width:100%;background:#06060a;border-radius:8px;margin:8px;"></canvas>
+    </div>
+
+    <div id="tab-arrangement" class="tab-content hidden" style="flex:1;overflow:auto;">
+      <div style="padding:14px;">
+        <div style="font-size:14px;font-weight:700;color:#aaa;margin-bottom:12px;">Arrangement Overview</div>
+        <div id="arrangementView" style="font-size:12px;color:#888;line-height:2;"></div>
+      </div>
     </div>
   </div>
 
-  <div id="rightSidebar" class="app-sidebar-right">
+  <div id="rightPanel" class="app-sidebar-right">
     <div class="panel">
       <div class="panel-title">🎹 Instruments</div>
-      <div style="font-size:10px;color:#666;">Melody</div>
-      <select id="melodyInst" style="margin-bottom:6px;">
-        <option value="synthLead">Synth Lead</option>
-        <option value="epiano">Electric Piano</option>
-        <option value="flute">Flute</option>
+      <div class="section-label">Melody</div>
+      <select id="melodyInst" style="margin-bottom:10px;">
+        <optgroup label="Keys"><option value="piano">Acoustic Piano</option><option value="epiano">Electric Piano</option><option value="organ">Organ</option></optgroup>
+        <optgroup label="Synth"><option value="synthLead" selected>Synth Lead</option><option value="synthPad">Synth Pad</option><option value="synthPluck">Synth Pluck</option></optgroup>
+        <optgroup label="Other"><option value="guitar">Clean Guitar</option><option value="flute">Flute</option><option value="strings">Strings</option></optgroup>
       </select>
-      <div style="font-size:10px;color:#666;">Chords</div>
-      <select id="chordInst" style="margin-bottom:6px;">
-        <option value="synthPad" selected>Synth Pad</option>
-        <option value="piano">Acoustic Piano</option>
-        <option value="strings">Strings</option>
+      <div class="section-label">Chords</div>
+      <select id="chordInst" style="margin-bottom:10px;">
+        <optgroup label="Keys"><option value="piano">Acoustic Piano</option><option value="epiano">Electric Piano</option><option value="organ">Organ</option></optgroup>
+        <optgroup label="Synth"><option value="synthLead">Synth Lead</option><option value="synthPad" selected>Synth Pad</option><option value="synthPluck">Synth Pluck</option></optgroup>
+        <optgroup label="Other"><option value="guitar">Clean Guitar</option><option value="strings">Strings</option></optgroup>
       </select>
-      <div style="font-size:10px;color:#666;">Bass</div>
-      <select id="bassInst">
-        <option value="subBass">Sub Bass</option>
-        <option value="synthBass">Synth Bass</option>
+      <div class="section-label">Bass</div>
+      <select id="bassInst" style="margin-bottom:10px;">
+        <optgroup label="Bass"><option value="subBass" selected>Sub Bass</option><option value="synthBass">Synth Bass</option><option value="acousticBass">Acoustic Bass</option></optgroup>
       </select>
     </div>
-
     <div class="panel">
-      <div class="panel-title">🎚️ Style Presets</div>
+      <div class="panel-title">🎚 Style Presets</div>
       <div style="display:flex;flex-direction:column;gap:4px;">
-        <button class="btn preset-btn" data-preset="ambient">Ambient</button>
-        <button class="btn preset-btn" data-preset="indie">Indie Rock</button>
-        <button class="btn preset-btn" data-preset="synthwave">Synthwave</button>
+        <button class="btn preset-btn touch-target" data-preset="synthwave" style="min-width:auto;font-size:11px;">Synthwave</button>
+        <button class="btn preset-btn touch-target" data-preset="lofi" style="min-width:auto;font-size:11px;">Lo-Fi Hip Hop</button>
+        <button class="btn preset-btn touch-target" data-preset="jazz" style="min-width:auto;font-size:11px;">Jazz Combo</button>
+        <button class="btn preset-btn touch-target" data-preset="rock" style="min-width:auto;font-size:11px;">Rock Band</button>
+        <button class="btn preset-btn touch-target" data-preset="latin" style="min-width:auto;font-size:11px;">Latin Groove</button>
       </div>
     </div>
   </div>
@@ -223,27 +371,34 @@ input[type=range]::-webkit-slider-thumb {
 </div>
 
 <div class="app-footer">
-  <button id="playBtn" class="btn btn-primary" style="min-width:70px;">▶ Play</button>
-  <button id="stopBtn" class="btn" style="min-width:70px;">⬛ Stop</button>
-  
-  <div style="font-size:12px;color:#888;margin-left:12px;">
-    Bar: <span id="curBar" style="color:var(--accent);font-weight:700;">1</span> / Beat: <span id="curBeat" style="color:var(--accent);font-weight:700;">1</span>
+  <button id="playBtn" class="btn btn-primary touch-target" style="min-width:56px;">▶ Play</button>
+  <button id="stopBtn" class="btn touch-target" style="min-width:56px;">⬛ Stop</button>
+  <button id="recordBtn" class="btn touch-target" style="min-width:56px;border-color:#ff4444;color:#ff4444;">⏺ Rec</button>
+  <div style="width:1px;height:30px;background:#2a2a36;margin:0 4px;"></div>
+  <div style="display:flex;align-items:center;gap:6px;white-space:nowrap;">
+    <span style="font-size:12px;color:#666;">Bar:</span>
+    <span id="curBar" style="font-size:14px;color:var(--accent);font-weight:700;min-width:30px;">1</span>
+    <span style="font-size:12px;color:#666;">Beat:</span>
+    <span id="curBeat" style="font-size:14px;color:var(--accent);font-weight:700;min-width:30px;">1</span>
   </div>
-
   <div style="flex:1;"></div>
-  <button id="exportSingle" class="btn">📥 Export Single MIDI</button>
-  <button id="exportMulti" class="btn">📥 Export Multi-Track MIDI</button>
-</div>
-<script>
+  <button id="exportSingle" class="btn touch-target" style="min-width:auto;padding:0 14px;font-size:12px;">📥 Export Single MIDI</button>
+  <button id="exportMulti" class="btn touch-target" style="min-width:auto;padding:0 14px;font-size:12px;">📥 Export Multi-Track</button>
+</div><script>
 'use strict';
 
-/* ================================================================
-   MIDI FORGE — Algorithmic Composition Studio
-   Complete Offline WebAudio Synthesis & MIDI Binary Exporter
-   ================================================================ */
+const COLORS = { melody: '#00d9ff', chord: '#ff6b9d', bass: '#7fff7f', drum: '#ffaa00' };
 
-// ===== GLOBAL CONSTANTS & DATA =====
+let lastTouchTime = 0;
+document.addEventListener('touchend', (e) => {
+  const now = Date.now();
+  if (now - lastTouchTime <= 300) { e.preventDefault(); return false; }
+  lastTouchTime = now;
+}, { passive: false });
+document.addEventListener('gesturestart', (e) => e.preventDefault());
+
 const NOTE_NAMES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+const NOTE_NAMES_FLAT = ['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
 
 const SCALES = {
   major:          [0,2,4,5,7,9,11],
@@ -257,516 +412,437 @@ const SCALES = {
   locrian:        [0,1,3,5,6,8,10],
   blues:          [0,3,5,6,7,10],
   pentatonic:     [0,2,4,7,9],
-  minorPentatonic:[0,3,5,7,10]
+  minorPentatonic:[0,3,5,7,10],
 };
 
 const CHORDS = {
   maj: [0,4,7], min: [0,3,7], dim: [0,3,6], aug: [0,4,8], sus4: [0,5,7], sus2: [0,2,7],
-  maj7: [0,4,7,11], dom7: [0,4,7,10], min7: [0,3,7,10], min7b5: [0,3,6,10],
-  maj9: [0,4,7,11,14], min9: [0,3,7,10,14], six9: [0,4,7,9,14]
+  maj7: [0,4,7,11], dom7: [0,4,7,10], min7: [0,3,7,10], min7b5: [0,3,6,10], dim7: [0,3,6,9],
+  maj9: [0,4,7,11,14], dom9: [0,4,7,10,14], min9: [0,3,7,10,14]
 };
 
 const PROGRESSIONS = {
   pop: [[0,4,5,3], [0,3,4,0], [5,3,0,4], [0,5,3,4]],
   electronic: [[5,3,0,4], [0,4,5,3], [3,4,5,0], [5,0,3,4]],
-  ambient: [[0,3,5,4], [0,5,3,4], [0,3,0,4], [5,3,0,4]],
-  indie: [[0,5,3,4], [0,3,4,0], [5,3,0,4], [0,4,5,3]],
   jazz: [[1,4,0,1], [1,4,0,5], [1,4,0,4], [5,1,4,0]],
-  world: [[0,3,0,4], [0,0,3,4], [0,4,3,0], [0,3,4,0]]
+  world: [[0,3,0,4], [0,0,3,4], [0,4,3,0], [0,3,4,0]],
 };
 
 const CHORD_PREFERENCES = {
   pop: ['maj','min','min','maj','maj','min','dim'],
   electronic: ['maj','min','min','maj','maj','min','dim'],
-  ambient: ['maj7','min7','min7','maj7','maj7','min7','min7b5'],
-  indie: ['maj','min','min','maj','maj','min','dim'],
   jazz: ['maj7','min7','min7','maj7','dom7','min7','min7b5'],
-  world: ['maj','min','min','maj','maj','min','dim']
+  world: ['maj','min','min','maj','maj','min','dim'],
 };
 
 const DRUM_PATTERNS = {
-  pop: { kick:[110,0,0,0, 0,0,0,0, 100,0,0,0, 0,0,85,0], snare:[0,0,0,0, 95,0,0,0, 0,0,0,0, 100,0,0,0], hat:[80,0,65,0, 80,0,65,0, 80,0,65,0, 80,0,65,0] },
-  electronic: { kick:[120,0,0,0, 110,0,0,0, 120,0,0,0, 110,0,0,0], snare:[0,0,0,0, 105,0,0,0, 0,0,0,0, 105,0,0,0], hat:[0,0,70,0, 0,0,75,0, 0,0,70,0, 0,0,80,0] },
-  ambient: { kick:[90,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0], snare:[0,0,0,0, 0,0,0,0, 70,0,0,0, 0,0,0,0], hat:[50,0,40,0, 50,0,40,0, 50,0,40,0, 50,0,40,0] },
-  indie: { kick:[110,0,0,0, 0,0,90,0, 100,0,0,0, 0,0,0,0], snare:[0,0,0,0, 100,0,0,0, 0,0,0,0, 100,0,0,0], hat:[75,0,70,0, 75,0,70,0, 75,0,70,0, 75,0,70,0] },
-  jazz: { kick:[80,0,0,0, 0,0,60,0, 0,0,0,0, 0,0,65,0], snare:[0,0,0,0, 70,0,0,0, 0,0,0,0, 75,0,0,0], hat:[0,0,60,0, 0,0,0,0, 0,0,60,0, 0,0,0,0] },
-  world: { kick:[100,0,0,80, 0,0,95,0, 100,0,0,80, 0,0,95,0], snare:[0,0,0,0, 85,0,0,0, 0,0,0,0, 85,0,0,75], hat:[70,0,60,0, 70,0,60,0, 70,0,60,0, 70,0,60,0] }
+  pop: {
+    kick:   [110,0,0,0, 0,0,0,0, 100,0,0,0, 0,0,85,0],
+    snare:  [0,0,0,0, 95,0,0,0, 0,0,0,0, 100,0,0,0],
+    hat:    [80,0,65,0, 80,0,65,0, 80,0,65,0, 80,0,65,0],
+  },
+  electronic: {
+    kick:   [120,0,0,0, 110,0,0,0, 120,0,0,0, 110,0,0,0],
+    snare:  [0,0,0,0, 105,0,0,0, 0,0,0,0, 105,0,0,0],
+    hat:    [0,0,70,0, 0,0,75,0, 0,0,70,0, 0,0,80,0],
+  },
+  jazz: {
+    kick:   [80,0,0,0, 0,0,60,0, 0,0,0,0, 0,0,65,0],
+    snare:  [0,0,0,0, 70,0,0,0, 0,0,0,0, 75,0,0,0],
+    hat:    [85,0,0,75, 0,80,0,75, 85,0,0,75, 0,80,0,75],
+  },
+  world: {
+    kick:   [100,0,0,80, 0,0,95,0, 100,0,0,80, 0,0,95,0],
+    snare:  [0,0,0,0, 85,0,0,0, 0,0,0,0, 85,0,0,75],
+    hat:    [70,0,60,0, 70,0,60,0, 70,0,60,0, 70,0,60,0],
+  },
 };
 
 const INSTRUMENTS = {
-  piano: { osc:'triangle', osc2:'sine', osc2Gain:0.3, attack:0.003, decay:0.3, sustain:0.2, release:0.4, gain:0.18 },
-  epiano: { osc:'sine', osc2:'triangle', osc2Gain:0.25, attack:0.008, decay:0.4, sustain:0.3, release:0.5, gain:0.16 },
-  synthLead: { osc:'triangle', osc2:'sawtooth', osc2Gain:0.15, attack:0.005, decay:0.1, sustain:0.5, release:0.2, gain:0.16 },
-  synthPad: { osc:'sine', osc2:'triangle', osc2Gain:0.2, attack:0.08, decay:0.3, sustain:0.7, release:0.8, gain:0.12 },
-  subBass: { osc:'sine', osc2:null, osc2Gain:0, attack:0.005, decay:0.1, sustain:0.6, release:0.1, gain:0.24 },
-  synthBass: { osc:'triangle', osc2:'sawtooth', osc2Gain:0.12, attack:0.004, decay:0.08, sustain:0.5, release:0.08, gain:0.20 },
-  strings: { osc:'sine', osc2:'triangle', osc2Gain:0.25, attack:0.1, decay:0.2, sustain:0.8, release:0.6, gain:0.13 },
-  flute: { osc:'sine', osc2:'sine', osc2Gain:0.08, attack:0.04, decay:0.1, sustain:0.7, release:0.3, gain:0.16 }
+  piano: { name:'Acoustic Piano', osc:'triangle', osc2:'sine', osc2Gain:0.3, detune:0, attack:0.003, decay:0.3, sustain:0.2, release:0.4, filter:5000, hpFilter:120, gain:0.18 },
+  epiano: { name:'Electric Piano', osc:'sine', osc2:'triangle', osc2Gain:0.25, detune:0, attack:0.008, decay:0.4, sustain:0.3, release:0.5, filter:3000, hpFilter:100, gain:0.16 },
+  organ: { name:'Organ', osc:'sine', osc2:'sine', osc2Gain:0.4, detune:4, attack:0.02, decay:0.1, sustain:0.85, release:0.15, filter:3500, hpFilter:150, gain:0.14 },
+  synthLead: { name:'Synth Lead', osc:'triangle', osc2:'sawtooth', osc2Gain:0.15, detune:0, attack:0.005, decay:0.1, sustain:0.5, release:0.2, filter:2800, hpFilter:300, gain:0.16 },
+  synthPad: { name:'Synth Pad', osc:'sine', osc2:'triangle', osc2Gain:0.2, detune:2, attack:0.08, decay:0.3, sustain:0.7, release:0.8, filter:2200, hpFilter:200, gain:0.12 },
+  synthPluck: { name:'Synth Pluck', osc:'triangle', osc2:null, osc2Gain:0, detune:0, attack:0.002, decay:0.15, sustain:0.1, release:0.1, filter:3000, hpFilter:400, gain:0.16 },
+  acousticBass: { name:'Acoustic Bass', osc:'sine', osc2:'triangle', osc2Gain:0.1, detune:0, attack:0.01, decay:0.3, sustain:0.5, release:0.25, filter:600, hpFilter:40, gain:0.22 },
+  subBass: { name:'Sub Bass', osc:'sine', osc2:null, osc2Gain:0, detune:0, attack:0.005, decay:0.1, sustain:0.6, release:0.1, filter:400, hpFilter:30, gain:0.24 },
+  synthBass: { name:'Synth Bass', osc:'triangle', osc2:'sawtooth', osc2Gain:0.12, detune:0, attack:0.004, decay:0.2, sustain:0.4, release:0.15, filter:800, hpFilter:40, gain:0.22 },
+  guitar: { name:'Clean Guitar', osc:'triangle', osc2:'sine', osc2Gain:0.2, detune:0, attack:0.002, decay:0.35, sustain:0.2, release:0.3, filter:4000, hpFilter:150, gain:0.16 },
+  flute: { name:'Flute', osc:'sine', osc2:null, osc2Gain:0, detune:0, attack:0.04, decay:0.1, sustain:0.8, release:0.2, filter:3000, hpFilter:250, gain:0.15 },
+  strings: { name:'Strings', osc:'sawtooth', osc2:'sawtooth', osc2Gain:0.3, detune:5, attack:0.12, decay:0.2, sustain:0.75, release:0.6, filter:2500, hpFilter:180, gain:0.12 },
 };
 
-// ===== STATE CONTROL =====
 let audioCtx = null;
-let masterGainNode = null, masterFilterNode = null, delayNode = null, reverbNode = null;
-let isPlaying = false, playInterval = null, currentStep = 0;
-let arrangementBars = 16;
-let currentInstruments = { melody: 'synthLead', chord: 'synthPad', bass: 'subBass' };
+let masterGainNode = null;
+let trackGains = {};
+let trackMutes = { melody:false, chord:false, bass:false, drums:false };
+let trackSolos = { melody:false, chord:false, bass:false, drums:false };
 
-let currentTracks = {
-  melody: [],
-  chords: [],
-  bass: [],
-  drums: JSON.parse(JSON.stringify(DRUM_PATTERNS.ambient))
-};
+let isPlaying = false;
+let currentStep = 0;
+let totalBars = 16;
+let currentBpm = 120;
+let timerId = null;
+let activeNodes = [];
 
-// ===== WEBAUDIO INITIALIZATION =====
-function initAudio() {
-  if (audioCtx) return;
-  const AudioContext = window.AudioContext || window.webkitAudioContext;
-  audioCtx = new AudioContext();
+let composition = { melody:[], chords:[], bass:[], drums:{} };
+let currentInstruments = { melody:'synthLead', chord:'synthPad', bass:'subBass' };
 
-  masterGainNode = audioCtx.createGain();
-  masterGainNode.gain.value = 0.75;
-
-  masterFilterNode = audioCtx.createBiquadFilter();
-  masterFilterNode.type = 'lowpass';
-  masterFilterNode.frequency.value = 3500;
-
-  delayNode = audioCtx.createDelay();
-  delayNode.delayTime.value = 0.3;
-  const delayFeedback = audioCtx.createGain();
-  delayFeedback.gain.value = 0.3;
-  const delayWet = audioCtx.createGain();
-  delayWet.gain.value = 0.25;
-
-  delayNode.connect(delayFeedback);
-  delayFeedback.connect(delayNode);
-  delayNode.connect(delayWet);
-
-  reverbNode = audioCtx.createConvolver();
-  const reverbWet = audioCtx.createGain();
-  reverbWet.gain.value = 0.35;
-
-  // Generate synthetic impulse response for reverb
-  const rate = audioCtx.sampleRate, length = rate * 2.0;
-  const impulse = audioCtx.createBuffer(2, length, rate);
-  for (let c = 0; c < 2; c++) {
-    const data = impulse.getChannelData(c);
-    for (let i = 0; i < length; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, 2.5);
-  }
-  reverbNode.buffer = impulse;
-  reverbNode.connect(reverbWet);
-
-  masterFilterNode.connect(masterGainNode);
-  masterFilterNode.connect(delayNode);
-  masterFilterNode.connect(reverbNode);
-
-  delayWet.connect(audioCtx.destination);
-  reverbWet.connect(audioCtx.destination);
-  masterGainNode.connect(audioCtx.destination);
+function registerAudioNode(node) { activeNodes.push(node); }
+function clearAllAudioNodes() {
+  activeNodes.forEach(node => {
+    try { if (node.stop) node.stop(); node.disconnect(); } catch (e) {}
+  });
+  activeNodes = [];
 }
 
-// ===== SYNTHESIZER VOICE DSP =====
-function playTone(freq, duration, type, vel = 100) {
-  if (!audioCtx || freq <= 0) return;
-  const inst = INSTRUMENTS[type] || INSTRUMENTS.synthLead;
+function initAudio() {
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    masterGainNode = audioCtx.createGain();
+    masterGainNode.gain.value = 0.75;
+    masterGainNode.connect(audioCtx.destination);
+
+    ['melody','chord','bass','drums'].forEach(t => {
+      const g = audioCtx.createGain();
+      g.gain.value = 0.8;
+      g.connect(masterGainNode);
+      trackGains[t] = g;
+    });
+  }
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+}
+
+function noteToFreq(midi) { return 440 * Math.pow(2, (midi - 69) / 12); }
+
+function playSynthNote(track, midiNote, durationMs, velocity=90) {
+  if (!audioCtx || trackMutes[track]) return;
+  const instKey = currentInstruments[track] || 'piano';
+  const inst = INSTRUMENTS[instKey] || INSTRUMENTS.piano;
   const now = audioCtx.currentTime;
-  const gain = (vel / 127) * inst.gain;
+  const durSec = durationMs / 1000;
+  const velScale = (velocity / 127);
 
   const osc = audioCtx.createOscillator();
   osc.type = inst.osc;
-  osc.frequency.setValueAtTime(freq, now);
+  osc.frequency.setValueAtTime(noteToFreq(midiNote), now);
+
+  let osc2 = null;
+  if (inst.osc2) {
+    osc2 = audioCtx.createOscillator();
+    osc2.type = inst.osc2;
+    osc2.frequency.setValueAtTime(noteToFreq(midiNote) * (1 + inst.detune/1200), now);
+  }
 
   const env = audioCtx.createGain();
+  const peak = inst.gain * velScale;
   env.gain.setValueAtTime(0, now);
-  env.gain.linearRampToValueAtTime(gain, now + inst.attack);
-  env.gain.exponentialRampToValueAtTime(Math.max(gain * inst.sustain, 0.0001), now + inst.attack + inst.decay);
-  env.gain.exponentialRampToValueAtTime(0.0001, now + duration + inst.release);
+  env.gain.linearRampToValueAtTime(peak, now + inst.attack);
+  env.gain.exponentialRampToValueAtTime(peak * inst.sustain, now + inst.attack + inst.decay);
+  env.gain.setValueAtTime(peak * inst.sustain, now + durSec);
+  env.gain.exponentialRampToValueAtTime(0.0001, now + durSec + inst.release);
+
+  const lp = audioCtx.createBiquadFilter();
+  lp.type = 'lowpass';
+  lp.frequency.setValueAtTime(inst.filter, now);
 
   osc.connect(env);
-  env.connect(masterFilterNode);
+  if (osc2) osc2.connect(env);
+  env.connect(lp);
+  lp.connect(trackGains[track]);
 
   osc.start(now);
-  osc.stop(now + duration + inst.release);
+  if (osc2) osc2.start(now);
+  osc.stop(now + durSec + inst.release + 0.1);
+  if (osc2) osc2.stop(now + durSec + inst.release + 0.1);
+
+  registerAudioNode(osc);
+  if (osc2) registerAudioNode(osc2);
 }
 
-function playDrumSound(type, vel = 100) {
-  if (!audioCtx) return;
+function playDrumSound(type, vel=100) {
+  if (!audioCtx || trackMutes.drums) return;
   const now = audioCtx.currentTime;
-  const gainVal = (vel / 127) * 0.3;
+  const gain = audioCtx.createGain();
+  const velGain = (vel / 127) * 0.3;
 
   if (type === 'kick') {
     const osc = audioCtx.createOscillator();
-    const env = audioCtx.createGain();
-    osc.frequency.setValueAtTime(120, now);
-    osc.frequency.exponentialRampToValueAtTime(30, now + 0.15);
-    env.gain.setValueAtTime(gainVal, now);
-    env.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
-    osc.connect(env); env.connect(masterGainNode);
+    osc.frequency.setValueAtTime(150, now);
+    osc.frequency.exponentialRampToValueAtTime(30, now + 0.1);
+    gain.gain.setValueAtTime(velGain, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+    osc.connect(gain);
     osc.start(now); osc.stop(now + 0.15);
+    registerAudioNode(osc);
   } else if (type === 'snare') {
-    const noise = audioCtx.createBufferSource();
-    const buffer = audioCtx.createBuffer(1, audioCtx.sampleRate * 0.1, audioCtx.sampleRate);
-    const output = buffer.getChannelData(0);
-    for (let i = 0; i < buffer.length; i++) output[i] = Math.random() * 2 - 1;
-    noise.buffer = buffer;
-    const env = audioCtx.createGain();
-    env.gain.setValueAtTime(gainVal, now);
-    env.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
-    noise.connect(env); env.connect(masterGainNode);
-    noise.start(now); noise.stop(now + 0.1);
+    const osc = audioCtx.createOscillator();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(200, now);
+    gain.gain.setValueAtTime(velGain, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+    osc.connect(gain);
+    osc.start(now); osc.stop(now + 0.1);
+    registerAudioNode(osc);
   } else if (type === 'hat') {
     const osc = audioCtx.createOscillator();
-    const env = audioCtx.createGain();
-    osc.type = 'highpass'; osc.frequency.setValueAtTime(7000, now);
-    env.gain.setValueAtTime(gainVal * 0.5, now);
-    env.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
-    osc.connect(env); env.connect(masterGainNode);
-    osc.start(now); osc.stop(now + 0.05);
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(8000, now);
+    gain.gain.setValueAtTime(velGain * 0.4, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+    osc.connect(gain);
+    osc.start(now); osc.stop(now + 0.04);
+    registerAudioNode(osc);
   }
+  gain.connect(trackGains.drums);
 }
+  function generateComposition() {
+  const key = document.getElementById('keySelect').value || 'C';
+  const scaleName = document.getElementById('scaleSelect').value || 'major';
+  const style = document.getElementById('styleA').value || 'electronic';
+  
+  const rootMidi = 60 + NOTE_NAMES.indexOf(key);
+  const scaleIntervals = SCALES[scaleName] || SCALES.major;
+  const totalSteps = totalBars * 16;
 
-function midiToFreq(note) {
-  return 440 * Math.pow(2, (note - 69) / 12);
-}
+  composition.melody = [];
+  composition.chords = [];
+  composition.bass = [];
 
-// ===== ALGORITHMIC GENERATOR =====
-function generateComposition() {
-  const key = document.getElementById('keySelect').value;
-  const scaleName = document.getElementById('scaleSelect').value;
-  const style = document.getElementById('styleA').value;
+  const prog = PROGRESSIONS[style][0];
+  const chordPref = CHORD_PREFERENCES[style];
 
-  const rootIndex = NOTE_NAMES.indexOf(key);
-  const scale = SCALES[scaleName] || SCALES.minor;
-  const prog = PROGRESSIONS[style] ? PROGRESSIONS[style][0] : PROGRESSIONS.ambient[0];
-  const pref = CHORD_PREFERENCES[style] || CHORD_PREFERENCES.ambient;
-
-  currentTracks.melody = [];
-  currentTracks.chords = [];
-  currentTracks.bass = [];
-
-  const totalSteps = arrangementBars * 16;
-  for (let bar = 0; bar < arrangementBars; bar++) {
+  for (let bar = 0; bar < totalBars; bar++) {
     const degree = prog[bar % prog.length];
-    const chordRoot = 60 + rootIndex + scale[degree % scale.length];
-    const chordType = pref[degree % pref.length] || 'maj';
-    const intervals = CHORDS[chordType] || [0,4,7];
+    const rootInterval = scaleIntervals[degree % scaleIntervals.length];
+    const chordRoot = rootMidi + rootInterval - 12;
+    const chordType = chordPref[degree % chordPref.length] || 'maj';
+    const cNotes = (CHORDS[chordType] || [0,4,7]).map(i => chordRoot + i);
 
-    // Build Chords
-    intervals.forEach(interval => {
-      currentTracks.chords.push({
-        note: chordRoot + interval,
-        step: bar * 16,
-        duration: 16,
-        vel: 85
-      });
-    });
-
-    // Build Bass Line
-    for (let s = 0; s < 16; s += 8) {
-      currentTracks.bass.push({
-        note: chordRoot - 24,
-        step: bar * 16 + s,
-        duration: 6,
-        vel: 100
+    for (let step = 0; step < 16; step += 4) {
+      cNotes.forEach(note => {
+        composition.chords.push({ step: bar * 16 + step, note, duration: 4, vel: 80 });
       });
     }
 
-    // Build Arpeggiated / Algorithmic Melody
-    const arpMode = document.getElementById('arpMode').value;
-    const arpRate = parseInt(document.getElementById('arpRate').value) || 16;
-    const stepIncrement = 16 / (arpRate / 4);
+    const bassNote = chordRoot - 12;
+    for (let step = 0; step < 16; step += 8) {
+      composition.bass.push({ step: bar * 16 + step, note: bassNote, duration: 4, vel: 100 });
+    }
 
-    for (let s = 0; s < 16; s += stepIncrement) {
-      if (Math.random() > 0.15) {
-        let noteOffset = intervals[Math.floor(Math.random() * intervals.length)];
-        if (arpMode === 'up') noteOffset = intervals[(s / stepIncrement) % intervals.length];
-        else if (arpMode === 'down') noteOffset = intervals[(intervals.length - 1 - (s / stepIncrement)) % intervals.length];
-
-        currentTracks.melody.push({
-          note: chordRoot + 12 + noteOffset,
-          step: bar * 16 + s,
-          duration: stepIncrement * 0.8,
-          vel: 90 + Math.floor(Math.random() * 20)
-        });
+    for (let step = 0; step < 16; step += 2) {
+      if (Math.random() > 0.3) {
+        const melNote = rootMidi + scaleIntervals[Math.floor(Math.random() * scaleIntervals.length)];
+        composition.melody.push({ step: bar * 16 + step, note: melNote, duration: 2, vel: 90 });
       }
     }
   }
 
-  // Load Drums from Style
-  if (DRUM_PATTERNS[style]) {
-    currentTracks.drums = JSON.parse(JSON.stringify(DRUM_PATTERNS[style]));
-  }
-
+  composition.drums = DRUM_PATTERNS[style] || DRUM_PATTERNS.electronic;
+  renderSequencer();
   renderPianoRoll();
-  renderDrumGrid();
 }
 
-// ===== PIANO ROLL CANVAS VISUALIZER =====
-function renderPianoRoll() {
-  const canvas = document.getElementById('pianoRollCanvas');
-  if (!canvas) return;
-  const ctx = canvas.getContext('2d');
+function playbackTick() {
+  const stepMs = (60 / currentBpm) / 4 * 1000;
+  
+  composition.melody.filter(n => n.step === currentStep).forEach(n => playSynthNote('melody', n.note, stepMs * n.duration, n.vel));
+  composition.chords.filter(n => n.step === currentStep).forEach(n => playSynthNote('chord', n.note, stepMs * n.duration, n.vel));
+  composition.bass.filter(n => n.step === currentStep).forEach(n => playSynthNote('bass', n.note, stepMs * n.duration, n.vel));
 
-  canvas.width = canvas.parentElement.clientWidth;
-  canvas.height = canvas.parentElement.clientHeight;
-
-  ctx.fillStyle = '#06060a';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-  const totalSteps = arrangementBars * 16;
-  const stepWidth = canvas.width / Math.min(totalSteps, 64);
-  const minNote = 36, maxNote = 84;
-  const noteHeight = canvas.height / (maxNote - minNote);
-
-  // Draw Grid Lines
-  ctx.strokeStyle = '#12121e';
-  for (let i = 0; i < 64; i++) {
-    ctx.beginPath();
-    ctx.moveTo(i * stepWidth, 0);
-    ctx.lineTo(i * stepWidth, canvas.height);
-    ctx.stroke();
+  const seqStep = currentStep % 16;
+  if (composition.drums) {
+    Object.keys(composition.drums).forEach(type => {
+      const vel = composition.drums[type][seqStep];
+      if (vel > 0) playDrumSound(type, vel);
+    });
   }
 
-  // Draw Notes
-  const drawTrack = (track, color) => {
-    ctx.fillStyle = color;
-    track.forEach(n => {
-      if (n.step < 64) {
-        const x = n.step * stepWidth;
-        const y = canvas.height - ((n.note - minNote) * noteHeight);
-        const w = n.duration * stepWidth;
-        ctx.fillRect(x, y - noteHeight, w - 1, noteHeight - 1);
-      }
-    });
-  };
-
-  drawTrack(currentTracks.chords, '#ff6b9d');
-  drawTrack(currentTracks.bass, '#7fff7f');
-  drawTrack(currentTracks.melody, '#00d9ff');
-
-  // Draw Playhead
-  const playheadX = (currentStep % 64) * stepWidth;
-  ctx.fillStyle = '#ffffff';
-  ctx.fillRect(playheadX, 0, 2, canvas.height);
+  updatePlayheadUI(currentStep);
+  currentStep = (currentStep + 1) % (totalBars * 16);
 }
 
-// ===== DRUM GRID UI =====
-function renderDrumGrid() {
-  const container = document.getElementById('drumGridContainer');
-  if (!container) return;
-  container.innerHTML = '';
-
-  const drumTypes = ['kick', 'snare', 'hat'];
-  drumTypes.forEach(type => {
-    const label = document.createElement('div');
-    label.className = 'seq-label';
-    label.innerText = type.toUpperCase();
-    container.appendChild(label);
-
-    const pat = currentTracks.drums[type] || new Array(16).fill(0);
-    for (let i = 0; i < 16; i++) {
-      const cell = document.createElement('div');
-      cell.className = `seq-cell-compact ${pat[i] > 0 ? 'active' : ''}`;
-      if (currentStep % 16 === i && isPlaying) cell.classList.add('playhead');
-      cell.addEventListener('click', () => {
-        pat[i] = pat[i] > 0 ? 0 : 100;
-        renderDrumGrid();
-      });
-      container.appendChild(cell);
-    }
-  });
-}
-
-// ===== PLAYBACK ENGINE =====
 function startPlayback() {
   initAudio();
-  if (audioCtx.state === 'suspended') audioCtx.resume();
+  if (isPlaying) return;
   isPlaying = true;
-  document.getElementById('playBtn').innerText = '⏸ Pause';
-
-  const bpm = parseInt(document.getElementById('bpmInput').value) || 120;
-  const stepTime = (60 / bpm) / 4 * 1000;
-
-  playInterval = setInterval(() => {
-    const activeStep = currentStep % (arrangementBars * 16);
-
-    // Play Melody, Chords, Bass
-    ['melody', 'chords', 'bass'].forEach(trackName => {
-      const instType = currentInstruments[trackName];
-      currentTracks[trackName].forEach(n => {
-        if (n.step === activeStep) {
-          playTone(midiToFreq(n.note), n.duration * (60 / bpm / 4), instType, n.vel);
-        }
-      });
-    });
-
-    // Play Drums
-    const drumStep = activeStep % 16;
-    if (currentTracks.drums) {
-      Object.keys(currentTracks.drums).forEach(type => {
-        const vel = currentTracks.drums[type][drumStep];
-        if (vel > 0) playDrumSound(type, vel);
-      });
-    }
-
-    // UI Updates
-    document.getElementById('curBar').innerText = Math.floor(activeStep / 16) + 1;
-    document.getElementById('curBeat').innerText = Math.floor((activeStep % 16) / 4) + 1;
-
-    renderPianoRoll();
-    renderDrumGrid();
-    currentStep++;
-  }, stepTime);
+  const stepMs = (60 / currentBpm) / 4 * 1000;
+  timerId = setInterval(playbackTick, stepMs);
 }
 
 function stopPlayback() {
   isPlaying = false;
-  clearInterval(playInterval);
+  if (timerId) clearInterval(timerId);
+  clearAllAudioNodes();
   currentStep = 0;
-  document.getElementById('playBtn').innerText = '▶ Play';
-  document.getElementById('curBar').innerText = 1;
-  document.getElementById('curBeat').innerText = 1;
-  renderPianoRoll();
-  renderDrumGrid();
+  updatePlayheadUI(0);
 }
 
-// ===== BINARY MIDI EXPORT ENGINE =====
-function exportSingleMIDI() {
-  const midiBytes = buildMidiBinary([
-    ...currentTracks.melody,
-    ...currentTracks.chords,
-    ...currentTracks.bass
-  ]);
-  downloadFile(midiBytes, 'MIDI_Forge_Arrangement.mid', 'audio/midi');
+function updatePlayheadUI(step) {
+  const bar = Math.floor(step / 16) + 1;
+  const beat = Math.floor((step % 16) / 4) + 1;
+  const curBar = document.getElementById('curBar');
+  const curBeat = document.getElementById('curBeat');
+  if (curBar) curBar.textContent = bar;
+  if (curBeat) curBeat.textContent = beat;
 }
 
-function exportMultiTrackMIDI() {
-  const midiBytes = buildMidiBinary(currentTracks.melody);
-  downloadFile(midiBytes, 'MIDI_Forge_MultiTrack.mid', 'audio/midi');
+function renderSequencer() {
+  const grid = document.getElementById('seqGrid');
+  if (!grid) return;
+  grid.innerHTML = '';
+  grid.style.gridTemplateColumns = '80px repeat(16, minmax(0, 1fr))';
+
+  const types = ['kick', 'snare', 'hat'];
+  types.forEach(type => {
+    const label = document.createElement('div');
+    label.className = 'seq-label';
+    label.textContent = type.toUpperCase();
+    grid.appendChild(label);
+
+    const pat = composition.drums[type] || Array(16).fill(0);
+    for (let i = 0; i < 16; i++) {
+      const cell = document.createElement('div');
+      cell.className = 'seq-cell' + (pat[i] > 0 ? ' active' : '');
+      cell.addEventListener('click', () => {
+        pat[i] = pat[i] > 0 ? 0 : 100;
+        cell.classList.toggle('active');
+        if (pat[i] > 0) playDrumSound(type, 100);
+      });
+      grid.appendChild(cell);
+    }
+  });
 }
 
-function buildMidiBinary(notes) {
-  // Construct standard Header Chunk (MThd) & Track Chunk (MTrk)
-  const header = [0x4D, 0x54, 0x68, 0x64, 0x00, 0x00, 0x00, 0x06, 0x00, 0x00, 0x00, 0x01, 0x00, 0x60];
-  let trackData = [];
+function renderPianoRoll() {
+  const canvas = document.getElementById('vizCanvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  canvas.width = canvas.clientWidth;
+  canvas.height = canvas.clientHeight;
 
-  // Sort notes by step
-  const sorted = [...notes].sort((a,b) => a.step - b.step);
-  let lastStep = 0;
+  ctx.fillStyle = '#06060a';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  sorted.forEach(n => {
-    const delta = (n.step - lastStep) * 24;
-    lastStep = n.step;
+  const totalSteps = totalBars * 16;
+  const stepWidth = canvas.width / totalSteps;
 
-    // Delta-time variable length quantity
-    trackData.push(...toVLQ(delta));
-    // Note On event (Channel 1, Note, Velocity)
-    trackData.push(0x90, n.note, n.vel || 90);
-
-    // Note Off event
-    const durationTicks = Math.floor(n.duration * 24);
-    trackData.push(...toVLQ(durationTicks));
-    trackData.push(0x80, n.note, 0x00);
-    lastStep += n.duration;
+  ctx.fillStyle = COLORS.melody;
+  composition.melody.forEach(n => {
+    const x = n.step * stepWidth;
+    const y = canvas.height - ((n.note - 36) * 3);
+    ctx.fillRect(x, y, stepWidth * n.duration, 4);
   });
 
-  // End of Track Meta Event
-  trackData.push(0x00, 0xFF, 0x2F, 0x00);
-
-  const trackLength = trackData.length;
-  const trackHeader = [
-    0x4D, 0x54, 0x72, 0x6B,
-    (trackLength >> 24) & 0xFF,
-    (trackLength >> 16) & 0xFF,
-    (trackLength >> 8) & 0xFF,
-    trackLength & 0xFF
-  ];
-
-  return new Uint8Array([...header, ...trackHeader, ...trackData]);
+  ctx.fillStyle = COLORS.chord;
+  composition.chords.forEach(n => {
+    const x = n.step * stepWidth;
+    const y = canvas.height - ((n.note - 36) * 3);
+    ctx.fillRect(x, y, stepWidth * n.duration, 3);
+  });
 }
 
-function toVLQ(value) {
-  let buffer = value & 0x7F;
-  while (value >>= 7) {
-    buffer <<= 8;
-    buffer |= ((value & 0x7F) | 0x80);
+async function handleMediaImport(file) {
+  if (!file) return;
+  initAudio();
+  const statusEl = document.getElementById('wavFileName');
+  if (statusEl) statusEl.textContent = `Processing ${file.name}...`;
+
+  try {
+    const arrayBuffer = await file.arrayBuffer();
+    const audioBuffer = await audioCtx.decodeAudioData(arrayBuffer);
+    if (statusEl) statusEl.textContent = `${file.name} (${audioBuffer.duration.toFixed(1)}s)`;
+  } catch (err) {
+    if (statusEl) statusEl.textContent = `Loaded file: ${file.name}`;
   }
-  const result = [];
+}
+
+function toVLQ(num) {
+  let res = [];
+  let buffer = num & 0x7F;
+  while ((num >>= 7) > 0) {
+    buffer <<= 8;
+    buffer |= 0x80 | (num & 0x7F);
+  }
   while (true) {
-    result.push(buffer & 0xFF);
+    res.push(buffer & 0xFF);
     if (buffer & 0x80) buffer >>= 8;
     else break;
   }
-  return result;
+  return res;
 }
 
-function downloadFile(byteArray, filename, type) {
-  const blob = new Blob([byteArray], { type });
-  const url = URL.createObjectURL(blob);
+function exportMultiTrackMIDI() {
+  const header = [0x4D, 0x54, 0x68, 0x64, 0x00, 0x00, 0x00, 0x06, 0x00, 0x01, 0x00, 0x03, 0x00, 0x60];
+  const createTrack = (notes, ch) => {
+    let tr = [];
+    let lastStep = 0;
+    notes.sort((a, b) => a.step - b.step).forEach(n => {
+      let delta = (n.step - lastStep) * 24;
+      lastStep = n.step;
+      tr.push(...toVLQ(delta), ch, n.note, n.vel || 90);
+      tr.push(...toVLQ(n.duration * 24), ch - 0x10, n.note, 0);
+      lastStep += n.duration;
+    });
+    tr.push(0x00, 0xFF, 0x2F, 0x00);
+    const len = tr.length;
+    return [0x4D, 0x54, 0x72, 0x6B, (len>>24)&0xFF, (len>>16)&0xFF, (len>>8)&0xFF, len&0xFF, ...tr];
+  };
+
+  const file = [
+    ...header,
+    ...createTrack(composition.melody || [], 0x90),
+    ...createTrack(composition.chords || [], 0x91),
+    ...createTrack(composition.bass || [], 0x92)
+  ];
+
+  const blob = new Blob([new Uint8Array(file)], { type: 'audio/midi' });
   const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
+  a.href = URL.createObjectURL(blob);
+  a.download = 'MIDI_Forge_MultiTrack.mid';
   a.click();
-  URL.revokeObjectURL(url);
 }
 
-// ===== EVENT LISTENERS & UI SETUP =====
 document.addEventListener('DOMContentLoaded', () => {
-  // Tab switching
-  document.getElementById('tabRollBtn').addEventListener('click', () => {
-    document.getElementById('pianoRollTab').classList.remove('hidden');
-    document.getElementById('drumTab').classList.add('hidden');
-    document.getElementById('tabRollBtn').classList.add('active');
-    document.getElementById('tabDrumBtn').classList.remove('active');
-    renderPianoRoll();
+  document.getElementById('startBtn').addEventListener('click', () => {
+    initAudio();
+    document.getElementById('startScreen').classList.add('hidden');
+    generateComposition();
   });
 
-  document.getElementById('tabDrumBtn').addEventListener('click', () => {
-    document.getElementById('pianoRollTab').classList.add('hidden');
-    document.getElementById('drumTab').classList.remove('hidden');
-    document.getElementById('tabDrumBtn').classList.add('active');
-    document.getElementById('tabRollBtn').classList.remove('active');
-    renderDrumGrid();
-  });
-
-  // Controls
-  document.getElementById('generateBtn').addEventListener('click', generateComposition);
-  document.getElementById('playBtn').addEventListener('click', () => {
-    if (isPlaying) stopPlayback();
-    else startPlayback();
-  });
+  document.getElementById('playBtn').addEventListener('click', startPlayback);
   document.getElementById('stopBtn').addEventListener('click', stopPlayback);
-
-  // FX Controls
-  document.getElementById('filterCutoff').addEventListener('input', (e) => {
-    if (masterFilterNode) masterFilterNode.frequency.value = parseFloat(e.target.value);
+  document.getElementById('generateBtn').addEventListener('click', () => {
+    stopPlayback();
+    generateComposition();
   });
 
-  // Instrument pickers
-  document.getElementById('melodyInst').addEventListener('change', (e) => currentInstruments.melody = e.target.value);
-  document.getElementById('chordInst').addEventListener('change', (e) => currentInstruments.chord = e.target.value);
-  document.getElementById('bassInst').addEventListener('change', (e) => currentInstruments.bass = e.target.value);
+  document.getElementById('bpmInput').addEventListener('input', (e) => {
+    currentBpm = Math.max(40, Math.min(240, parseInt(e.target.value) || 120));
+    if (isPlaying) {
+      clearInterval(timerId);
+      const stepMs = (60 / currentBpm) / 4 * 1000;
+      timerId = setInterval(playbackTick, stepMs);
+    }
+  });
 
-  // Preset buttons
-  document.querySelectorAll('.preset-btn').forEach(btn => {
-    btn.addEventListener('click', (e) => {
-      const p = e.target.dataset.preset;
-      document.getElementById('styleA').value = p;
-      generateComposition();
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(c => c.classList.add('hidden'));
+      btn.classList.add('active');
+      const tabId = 'tab-' + btn.getAttribute('data-tab');
+      document.getElementById(tabId).classList.remove('hidden');
+      if (btn.getAttribute('data-tab') === 'visualizer') renderPianoRoll();
     });
   });
 
-  // Export buttons
-  document.getElementById('exportSingle').addEventListener('click', exportSingleMIDI);
+  const wavInput = document.getElementById('wavInput');
+  if (wavInput) wavInput.addEventListener('change', (e) => handleMediaImport(e.target.files[0]));
+
   document.getElementById('exportMulti').addEventListener('click', exportMultiTrackMIDI);
-
-  // Sidebar toggles
-  document.getElementById('toggleRight').addEventListener('click', () => {
-    document.getElementById('rightSidebar').classList.toggle('hidden');
-  });
-
-  // Initial Composition Generation & Render
-  generateComposition();
+  document.getElementById('exportSingle').addEventListener('click', exportMultiTrackMIDI);
 });
 </script>
 </body>
