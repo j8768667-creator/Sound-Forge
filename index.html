@@ -78,7 +78,8 @@ select:focus, input:focus { outline: none; border-color: var(--accent); }
 .seq-grid { display: grid; gap: 2px; padding: 10px; user-select: none; grid-auto-rows: minmax(0, 22px);
   overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 100%; }
 .seq-cell { width: 100%; height: 100%; max-width: 26px; max-height: 22px; border: 1px solid #1a1a24; border-radius: 4px;
-  background: #12121a; cursor: pointer; transition: background .1s, border-color .1s; touch-action: manipulation; }
+  background: #12121a; cursor: pointer; transition: background .1s, border-color .1s; touch-action: manipulation;
+  min-width: 0; min-height: 0; /* overrides .touch-target's 44px min — that's what was still forcing cells to be huge */ }
 .seq-cell:active { transform: scale(.9); }
 .seq-cell.active { background: var(--accent); border-color: var(--accent); box-shadow: 0 0 6px var(--accent-glow); }
 .seq-cell.playhead { outline: 2px solid #fff; outline-offset: -2px; }
@@ -1870,7 +1871,7 @@ function buildSequencerGrid() {
       const pattern = composition.drums[drumType] || [];
       for (let s = 0; s < stepsPerBar; s++) {
         const cell = document.createElement('div');
-        cell.className = 'seq-cell touch-target';
+        cell.className = 'seq-cell';
         cell.dataset.bar = b;
         cell.dataset.step = s + b * stepsPerBar;
         cell.dataset.drum = drumType;
