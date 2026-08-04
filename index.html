@@ -10,7 +10,7 @@
 <script src="https://cdn.tailwindcss.com"></script>
 <style>
 /* ===== RESET & GLOBAL ===== */
-* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; margin: 0; padding: 0; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; margin: 0; padding: 0; touch-action: manipulation; }
 input, select, textarea { -webkit-user-select: text; user-select: text; }
 html, body {
   font-family: -apple-system, 'SF Pro Display', 'Inter', system-ui, sans-serif;
@@ -75,8 +75,8 @@ select:focus, input:focus { outline: none; border-color: var(--accent); }
 .tab-btn:hover { color: #aaa; }
 
 /* ===== STEP SEQUENCER ===== */
-.seq-grid { display: grid; gap: 2px; padding: 10px; user-select: none; }
-.seq-cell { width: 100%; aspect-ratio: 1; border: 1px solid #1a1a24; border-radius: 4px;
+.seq-grid { display: grid; gap: 2px; padding: 10px; user-select: none; grid-auto-rows: minmax(0, 22px); }
+.seq-cell { width: 100%; height: 100%; max-width: 26px; max-height: 22px; border: 1px solid #1a1a24; border-radius: 4px;
   background: #12121a; cursor: pointer; transition: background .1s, border-color .1s; touch-action: manipulation; }
 .seq-cell:active { transform: scale(.9); }
 .seq-cell.active { background: var(--accent); border-color: var(--accent); box-shadow: 0 0 6px var(--accent-glow); }
@@ -160,6 +160,39 @@ canvas { display: block; touch-action: none; }
   <button id="startBtn" class="btn btn-primary start-btn touch-target">▶ Enter Studio</button>
 </div>
 
+<!-- ===== SETTINGS MODAL ===== -->
+<div id="settingsModal" class="modal-overlay hidden">
+  <div class="modal-box">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+      <div style="font-size:15px;font-weight:800;color:var(--accent);">⚙ Settings</div>
+      <button id="settingsClose" class="btn touch-target" style="min-width:36px;padding:0 8px;">✕</button>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">Startup</div>
+      <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:#ccc;cursor:pointer;">
+        <input type="checkbox" id="showSplashToggle" style="width:18px;height:18px;accent-color:var(--accent);" checked>
+        <span>Show intro screen on startup</span>
+      </label>
+      <div style="font-size:11px;color:#666;margin-top:6px;line-height:1.4;">
+        iOS/iPadOS only allows audio to start after a tap, so even with this off, the first tap anywhere in the app will silently arm audio.
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">About WAV Import</div>
+      <div style="font-size:12px;color:#999;line-height:1.6;">
+        Importing a WAV doesn't add it as a backing track — it's analysed for tempo (BPM), rhythmic transients, and loudness (RMS), which can then nudge the generated composition's tempo and feel via the "WAV Influence" panel. Only uncompressed <b>.wav</b> audio is supported (not video files, not mp3/m4a) since the app decodes raw PCM itself with no external libraries.
+      </div>
+    </div>
+
+    <div class="panel" style="margin-bottom:0;">
+      <div class="panel-title">Reset</div>
+      <button id="settingsResetAll" class="btn btn-danger touch-target" style="width:100%;">Reset all settings to default</button>
+    </div>
+  </div>
+</div>
+
 <!-- ===== HEADER ===== -->
 <div class="app-header">
   <button id="toggleLeft" class="btn touch-target" style="min-width:44px;padding:0 10px;">☰</button>
@@ -223,7 +256,8 @@ canvas { display: block; touch-action: none; }
 
   <div style="width:1px;height:24px;background:#2a2a36;margin:0 4px;"></div>
   <button id="generateBtn" class="btn btn-primary touch-target">⚡ Generate</button>
-  <button id="toggleRight" class="btn touch-target" style="min-width:44px;padding:0 10px;">⚙</button>
+  <button id="settingsBtn" class="btn touch-target" style="min-width:44px;padding:0 10px;" title="Settings">⚙</button>
+  <button id="toggleRight" class="btn touch-target" style="min-width:44px;padding:0 10px;" title="Instruments & Presets">🎛</button>
 </div>
 
 <!-- ===== MAIN LAYOUT ===== -->
@@ -317,6 +351,55 @@ canvas { display: block; touch-action: none; }
       </div>
     </div>
 
+    <!-- Sound Design -->
+    <div class="panel">
+      <div class="panel-title">🎛 Sound Design</div>
+
+      <div class="section-label">Reverb Amount</div>
+      <input type="range" id="reverbAmount" min="0" max="200" value="100">
+
+      <div class="section-label" style="margin-top:8px;">Delay Amount</div>
+      <input type="range" id="delayAmount" min="0" max="100" value="0">
+
+      <div class="section-label" style="margin-top:8px;">Delay Time</div>
+      <input type="range" id="delayTime" min="50" max="600" value="280">
+
+      <div class="section-label" style="margin-top:8px;">Drive (Melody)</div>
+      <input type="range" id="driveAmount" min="0" max="100" value="0">
+
+      <div class="section-label" style="margin-top:8px;">Filter Cutoff (Master)</div>
+      <input type="range" id="filterCutoff" min="500" max="16000" value="14000">
+    </div>
+
+    <!-- Arpeggiator -->
+    <div class="panel">
+      <div class="panel-title">🎼 Arpeggiator (Chords)</div>
+      <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:#ccc;cursor:pointer;margin-bottom:8px;">
+        <input type="checkbox" id="arpEnableToggle" style="width:18px;height:18px;accent-color:var(--accent);">
+        <span>Enable</span>
+      </label>
+      <div class="section-label">Pattern</div>
+      <select id="arpPatternSelect" style="margin-bottom:8px;">
+        <option value="up">Up</option>
+        <option value="down">Down</option>
+        <option value="updown">Up / Down</option>
+        <option value="random">Random</option>
+      </select>
+      <div class="section-label">Rate</div>
+      <select id="arpRateSelect" style="margin-bottom:8px;">
+        <option value="2">1/8</option>
+        <option value="4" selected>1/16</option>
+        <option value="8">1/32</option>
+        <option value="1">1/4</option>
+      </select>
+      <div class="section-label">Octave Range</div>
+      <select id="arpOctaveSelect">
+        <option value="1">1</option>
+        <option value="2">2</option>
+        <option value="3">3</option>
+      </select>
+    </div>
+
   </div>
 
   <!-- CENTER -->
@@ -341,6 +424,24 @@ canvas { display: block; touch-action: none; }
           <button id="seqRandom" class="btn touch-target" style="min-width:auto;padding:0 12px;font-size:11px;">🎲 Random</button>
         </div>
         <div id="seqGrid" class="seq-grid"></div>
+
+        <!-- Melody / Chord piano-roll editor — lives in the spare space below
+             the (now much more compact) drum grid, with its own playhead. -->
+        <div style="margin-top:18px;">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
+            <span style="font-size:13px;font-weight:700;color:#aaa;">🎹 Melody Piano Roll</span>
+            <span style="font-size:11px;color:#555;">— Tap to add/remove a note. Snapped to the current scale.</span>
+            <div style="flex:1;"></div>
+            <button id="prollPrevBar" class="btn touch-target" style="min-width:36px;padding:0 8px;">◀</button>
+            <span id="prollBarLabel" style="font-size:12px;color:var(--accent);font-weight:700;min-width:70px;text-align:center;">Bar 1</span>
+            <button id="prollNextBar" class="btn touch-target" style="min-width:36px;padding:0 8px;">▶</button>
+            <button id="prollClearBar" class="btn btn-danger touch-target" style="min-width:auto;padding:0 12px;font-size:11px;">Clear Bar</button>
+          </div>
+          <canvas id="prollCanvas" style="width:100%;height:220px;background:#06060a;border-radius:8px;border:1px solid #1a1a24;touch-action:manipulation;"></canvas>
+          <div style="font-size:10px;color:#555;margin-top:4px;">Chord this bar: <span id="prollChordLabel" style="color:var(--chord-color);font-weight:700;">—</span>
+            <select id="prollChordType" style="display:inline-block;width:auto;min-height:28px;padding:2px 6px;font-size:11px;margin-left:6px;"></select>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -415,6 +516,8 @@ canvas { display: block; touch-action: none; }
         <button class="btn preset-btn touch-target" data-preset="jazz" style="min-width:auto;font-size:11px;">Jazz Combo</button>
         <button class="btn preset-btn touch-target" data-preset="rock" style="min-width:auto;font-size:11px;">Rock Band</button>
         <button class="btn preset-btn touch-target" data-preset="latin" style="min-width:auto;font-size:11px;">Latin Groove</button>
+        <button class="btn preset-btn touch-target" data-preset="ambient" style="min-width:auto;font-size:11px;">Ambient</button>
+        <button class="btn preset-btn touch-target" data-preset="indie" style="min-width:auto;font-size:11px;">Indie</button>
       </div>
     </div>
   </div>
@@ -859,7 +962,7 @@ function downloadMIDI(filename, tracksData, ppq, bpm) {
 function decodeWav(arrayBuffer) {
   return new Promise((resolve, reject) => {
     const dv = new DataView(arrayBuffer);
-    if (dv.getUint32(0, false) !== 0x52494646) return reject(new Error('Not a WAV file'));
+    if (dv.getUint32(0, false) !== 0x52494646) return reject(new Error('Not a WAV file — only uncompressed .wav audio is supported.'));
 
     let offset = 12, fmt = null, dataChunk = null;
     while (offset < dv.byteLength - 8) {
@@ -945,6 +1048,7 @@ function detectTransients(wavData, sensitivity = 5) {
 
 let actx = null;
 let masterGain, masterPan, analyser, recDest;
+let soundFX = {};
 const channelNodes = {}; // mixer channel strips
 
 function initAudio() {
@@ -984,7 +1088,28 @@ function initAudio() {
   reverbConv.buffer = createImpulseResponse(0.8, 3.0); // shorter, smoother decay
   const reverbWet = actx.createGain(); reverbWet.gain.value = 0.08;  // very subtle reverb send
   const reverbDry = actx.createGain(); reverbDry.gain.value = 0.85;
-  reverbConv.connect(masterGain);
+  // Master reverb amount control (Sound Design panel) — scales all the
+  // per-channel reverb sends set up below without having to touch each one.
+  const masterReverbGain = actx.createGain();
+  masterReverbGain.gain.value = 1.0;
+  reverbConv.connect(masterReverbGain);
+  masterReverbGain.connect(masterGain);
+
+  // Delay send (Sound Design panel) — parallel feedback delay tapped off
+  // the post-fader mix, independent of the reverb.
+  const delayNode = actx.createDelay(1.0);
+  delayNode.delayTime.value = 0.28;
+  const delayFeedback = actx.createGain();
+  delayFeedback.gain.value = 0.32;
+  const delayWet = actx.createGain();
+  delayWet.gain.value = 0.0; // off by default
+  masterGain.connect(delayNode);
+  delayNode.connect(delayFeedback);
+  delayFeedback.connect(delayNode);
+  delayNode.connect(delayWet);
+  delayWet.connect(masterPan);
+
+  soundFX = { reverbConv, masterReverbGain, delayNode, delayFeedback, delayWet, masterTilt };
 
   // Chain: masterGain → masterPan → masterTilt → masterComp → analyser → destination
   masterGain.connect(masterPan);
@@ -994,7 +1119,7 @@ function initAudio() {
   analyser.connect(actx.destination);
 
   // ===== CHANNEL STRIPS with per-track EQ =====
-  // Each track: source → EQ (hp+lp) → gain → pan → (master + reverb send)
+  // Each track: source → EQ (hp+lp) → drive (melody only) → gain → pan → (master + reverb send)
   const trackGains = { melody:0.85, chord:0.7, bass:0.8, drums:0.9 };
   for (const name of ['melody','chord','bass','drums']) {
     const gain = actx.createGain();
@@ -1017,13 +1142,38 @@ function initAudio() {
     const reverbSend = actx.createGain();
     reverbSend.gain.value = name === 'bass' ? 0.0 : name === 'drums' ? 0.03 : 0.06;
 
-    hp.connect(lp); lp.connect(gain); gain.connect(pan);
+    // Drive/saturation — only the melody (lead) channel gets a waveshaper,
+    // controlled by the "Drive" slider in the Sound Design panel. Starts
+    // as a near-linear curve so it's silent/clean until the user dials it in.
+    let driveShaper = null;
+    if (name === 'melody') {
+      driveShaper = actx.createWaveShaper();
+      driveShaper.curve = makeDriveCurve(0);
+      driveShaper.oversample = '2x';
+      hp.connect(lp); lp.connect(driveShaper); driveShaper.connect(gain);
+      soundFX.driveShaper = driveShaper;
+    } else {
+      hp.connect(lp); lp.connect(gain);
+    }
+    gain.connect(pan);
     pan.connect(masterGain);
     // Reverb send: tap from gain (post-fader)
     gain.connect(reverbSend); reverbSend.connect(reverbConv);
 
-    channelNodes[name] = { gain, pan, hp, lp, reverbSend };
+    channelNodes[name] = { gain, pan, hp, lp, reverbSend, driveShaper };
   }
+}
+
+// Builds a soft-clip waveshaper curve. amount: 0 (clean) .. 100 (heavy drive).
+function makeDriveCurve(amount) {
+  const k = amount / 100 * 18; // 0..18 drive coefficient
+  const n = 256;
+  const curve = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const x = (i / (n - 1)) * 2 - 1;
+    curve[i] = k === 0 ? x : Math.tanh(k * x) / Math.tanh(k);
+  }
+  return curve;
 }
 
 // Generate a reverb impulse response (decaying noise)
@@ -1416,8 +1566,29 @@ function generateComposition(styleA, styleB, key, scaleName, bpm, bars, imported
   // Swing factor
   const swing = (styleA === 'jazz' || (isHybrid && styleB === 'jazz')) ? 0.67 : 0;
 
+  // Build step-indexed lookup tables so the scheduler doesn't have to
+  // linear-scan the whole melody/bass arrays 16 times per bar (this was
+  // the main cause of slowdowns/freezes on longer arrangements, and was
+  // also buggy — see notes in scheduleStep).
+  const totalSteps = bars * 16;
+  const melodyByStep = new Array(totalSteps);
+  for (const n of melodyNotes) {
+    const stepIdx = Math.floor(n.startTick / (PPQ / 4));
+    if (stepIdx >= 0 && stepIdx < totalSteps) {
+      (melodyByStep[stepIdx] || (melodyByStep[stepIdx] = [])).push(n);
+    }
+  }
+  const bassByStep = new Array(totalSteps);
+  for (const n of bassNotes) {
+    const stepIdx = Math.floor(n.startTick / (PPQ / 4));
+    if (stepIdx >= 0 && stepIdx < totalSteps) {
+      (bassByStep[stepIdx] || (bassByStep[stepIdx] = [])).push(n);
+    }
+  }
+
   return {
     melody: melodyNotes, chords, bass: bassNotes,
+    melodyByStep, bassByStep,
     drums: drumPattern, bpm: effectiveBpm, bars, key, scale: scaleName,
     styleA, styleB, profiles, swing, progression, scaleNotes,
   };
@@ -1454,9 +1625,41 @@ let timerID = null;
 let stepInBar = 0; // 0-15 for drum grid
 const activeSeqCells = new Set();
 
-function startPlayback() {
+// ===== Arpeggiator state =====
+let arpEnabled = false;
+let arpPattern = 'up';     // up | down | updown | random
+let arpRateDiv = 4;        // steps per beat subdivision (4 = 1/16, 2 = 1/8, 1 = 1/4, 8 = 1/32)
+let arpOctaves = 1;        // how many octaves to spread across
+
+function scheduleArpeggio(chord, barTime, secPerBeat, comp) {
+  const secPerArpStep = secPerBeat / arpRateDiv;
+  const stepsInBar = 4 * arpRateDiv;
+  // Build the note pool (spread across arpOctaves)
+  let pool = [];
+  for (let o = 0; o < arpOctaves; o++) {
+    for (const note of chord.notes) pool.push(note + o * 12);
+  }
+  if (arpPattern === 'down') pool = pool.slice().reverse();
+  else if (arpPattern === 'updown') pool = pool.concat(pool.slice(1, -1).reverse());
+
+  for (let i = 0; i < stepsInBar; i++) {
+    let note;
+    if (arpPattern === 'random') note = pool[Math.floor(Math.random() * pool.length)];
+    else note = pool[i % pool.length];
+    const t = barTime + i * secPerArpStep;
+    const n = { note, velocity: 75, durationTicks: PPQ / arpRateDiv };
+    applyArticulations(n, comp, 'chord');
+    playNote(n.note, t, secPerArpStep * 0.85, n.velocity, 'chord', comp.profiles.chord);
+  }
+}
+
+async function startPlayback() {
+  if (isPlaying) return; // guard against double-triggering (e.g. touch + click firing together), which was stacking duplicate scheduler loops and causing glitches/slowdowns
   if (!composition) { generateAndRender(); }
   ensureAudioRunning();
+  if (actx.state === 'suspended') {
+    try { await actx.resume(); } catch (e) { console.error('AudioContext resume failed:', e); }
+  }
   isPlaying = true;
   currentBar = 0;
   currentBeat = 0;
@@ -1485,7 +1688,12 @@ function scheduler() {
   const secondsPerStep = secondsPerBeat / 4;
 
   while (nextNoteTime < actx.currentTime + scheduleAhead) {
-    scheduleStep(currentBar, stepInBar, nextNoteTime);
+    try {
+      scheduleStep(currentBar, stepInBar, nextNoteTime);
+    } catch (err) {
+      // Don't let one bad note kill the whole transport — log and keep going.
+      console.error('scheduleStep error (playback continues):', err);
+    }
     stepInBar++;
     if (stepInBar >= 16) {
       stepInBar = 0;
@@ -1521,15 +1729,15 @@ function scheduleStep(bar, step, time) {
     }
   }
 
-  // Schedule melody notes
-  for (const n of composition.melody) {
-    const absTick = n.startTick + barStartTick;
-    const stepTick = step * PPQ / 4;
-    const nextStepTick = (step + 1) * PPQ / 4;
-    if (absTick >= stepTick && absTick < nextStepTick) {
-      // This note starts in this step window
-      // Actually, we should schedule by absolute tick position
-      const noteTime = time + (n.startTick - stepTick) * secPerTick;
+  // Schedule melody notes — indexed lookup (was a linear scan of the
+  // *entire* melody array on every single step, which is what made longer
+  // arrangements (32/64 bars) chug and eventually lock up the transport).
+  const globalStep = bar * 16 + step;
+  const stepTick = step * PPQ / 4;
+  const melodyHere = composition.melodyByStep && composition.melodyByStep[globalStep];
+  if (melodyHere) {
+    for (const n of melodyHere) {
+      const noteTime = time + (n.startTick - barStartTick - stepTick) * secPerTick;
       if (noteTime >= actx.currentTime - 0.01) {
         applyArticulations(n, composition, 'melody');
         playNote(n.note, noteTime, n.durationTicks * secPerTick, n.velocity, 'melody', composition.profiles.melody);
@@ -1537,26 +1745,33 @@ function scheduleStep(bar, step, time) {
     }
   }
 
-  // Schedule chord notes
-  for (const c of composition.chords) {
-    if (c.bar === bar) {
-      // Play chord at start of bar, sustain through bar
-      const chordTime = time - step * secPerBeat / 4; // approximate bar start
-      for (const note of c.notes) {
-        const adjustedNote = { note, velocity: 70, durationTicks: PPQ * 4 };
-        applyArticulations(adjustedNote, composition, 'chord');
-        playNote(adjustedNote.note, time, c.durationTicks * secPerTick, adjustedNote.velocity, 'chord', composition.profiles.chord);
+  // Schedule chord notes — only trigger once, at step 0 of the bar.
+  // (Previously this matched on `c.bar === bar` with no step check, so the
+  // whole chord was re-triggered on all 16 steps of every bar — that's what
+  // was making things sound muddy/wrong and was flooding the audio graph
+  // with redundant oscillators.)
+  if (step === 0) {
+    for (const c of composition.chords) {
+      if (c.bar === bar) {
+        if (arpEnabled) {
+          scheduleArpeggio(c, time, secPerBeat, composition);
+        } else {
+          for (const note of c.notes) {
+            const adjustedNote = { note, velocity: 70, durationTicks: c.durationTicks };
+            applyArticulations(adjustedNote, composition, 'chord');
+            playNote(adjustedNote.note, time, adjustedNote.durationTicks * secPerTick, adjustedNote.velocity, 'chord', composition.profiles.chord);
+          }
+        }
+        break; // only one chord per bar
       }
-      break; // only one chord per bar
     }
   }
 
-  // Schedule bass notes
-  for (const n of composition.bass) {
-    const stepTick = step * PPQ / 4;
-    const nextStepTick = (step + 1) * PPQ / 4;
-    if (n.startTick >= stepTick && n.startTick < nextStepTick) {
-      const noteTime = time + (n.startTick - stepTick) * secPerTick;
+  // Schedule bass notes — indexed lookup, see melody note above.
+  const bassHere = composition.bassByStep && composition.bassByStep[globalStep];
+  if (bassHere) {
+    for (const n of bassHere) {
+      const noteTime = time + (n.startTick - barStartTick - stepTick) * secPerTick;
       applyArticulations(n, composition, 'bass');
       playNote(n.note, noteTime, n.durationTicks * secPerTick, n.velocity, 'bass', composition.profiles.bass);
     }
@@ -1566,6 +1781,7 @@ function scheduleStep(bar, step, time) {
   requestAnimationFrame(() => {
     updatePlayhead(bar, step);
     updateTransportDisplay();
+    drawPianoRoll();
   });
 }
 
@@ -1615,7 +1831,7 @@ function buildSequencerGrid() {
 
   // Grid: columns = steps, rows = drum types
   const totalSteps = numBars * stepsPerBar;
-  grid.style.gridTemplateColumns = `80px repeat(${totalSteps}, 1fr)`;
+  grid.style.gridTemplateColumns = `70px repeat(${totalSteps}, minmax(12px, 26px))`;
 
   grid.innerHTML = '';
 
@@ -1673,6 +1889,165 @@ function buildSequencerGrid() {
     }
   }
 }
+
+// ================================================================
+// 8b. MELODY PIANO-ROLL EDITOR (manual note editing)
+// ================================================================
+
+let prollBar = 0;
+
+function rebuildStepIndices() {
+  // Call after any manual edit to composition.melody/bass so the
+  // scheduler's lookup tables stay in sync.
+  if (!composition) return;
+  const totalSteps = composition.bars * 16;
+  const melodyByStep = new Array(totalSteps);
+  for (const n of composition.melody) {
+    const stepIdx = Math.floor(n.startTick / (PPQ / 4));
+    if (stepIdx >= 0 && stepIdx < totalSteps) (melodyByStep[stepIdx] || (melodyByStep[stepIdx] = [])).push(n);
+  }
+  const bassByStep = new Array(totalSteps);
+  for (const n of composition.bass) {
+    const stepIdx = Math.floor(n.startTick / (PPQ / 4));
+    if (stepIdx >= 0 && stepIdx < totalSteps) (bassByStep[stepIdx] || (bassByStep[stepIdx] = [])).push(n);
+  }
+  composition.melodyByStep = melodyByStep;
+  composition.bassByStep = bassByStep;
+}
+
+function prollRows() {
+  // Two octaves of the current scale, high to low.
+  if (!composition) return [];
+  const rows = [];
+  for (let o = 1; o >= 0; o--) {
+    for (let i = composition.scaleNotes.length - 1; i >= 0; i--) {
+      rows.push(composition.scaleNotes[i] + 60 + o * 12);
+    }
+  }
+  return rows;
+}
+
+function populateChordTypeSelect() {
+  const sel = document.getElementById('prollChordType');
+  sel.innerHTML = Object.keys(CHORDS).map(k => `<option value="${k}">${k}</option>`).join('');
+}
+
+function drawPianoRoll() {
+  const canvas = document.getElementById('prollCanvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width = canvas.offsetWidth;
+  const H = canvas.height = canvas.offsetHeight;
+  ctx.fillStyle = '#06060a'; ctx.fillRect(0, 0, W, H);
+
+  if (!composition) return;
+  const rows = prollRows();
+  const rowH = H / rows.length;
+  const colW = W / 16;
+
+  // Row backgrounds (alternate for readability)
+  for (let r = 0; r < rows.length; r++) {
+    ctx.fillStyle = (r % 2 === 0) ? '#0a0a10' : '#08080c';
+    ctx.fillRect(0, r * rowH, W, rowH);
+  }
+  // Grid lines (beat markers every 4 steps)
+  ctx.strokeStyle = '#1a1a24';
+  for (let s = 0; s <= 16; s++) {
+    ctx.lineWidth = (s % 4 === 0) ? 1.5 : 0.5;
+    ctx.beginPath(); ctx.moveTo(s * colW, 0); ctx.lineTo(s * colW, H); ctx.stroke();
+  }
+
+  // Notes in this bar
+  const barStartTick = prollBar * PPQ * 4;
+  const barEndTick = barStartTick + PPQ * 4;
+  for (const n of composition.melody) {
+    if (n.startTick < barStartTick || n.startTick >= barEndTick) continue;
+    const rowIdx = rows.indexOf(n.note);
+    if (rowIdx === -1) continue; // note isn't on the visible scale rows
+    const stepIdx = Math.round((n.startTick - barStartTick) / (PPQ / 4));
+    const widthSteps = Math.max(1, Math.round(n.durationTicks / (PPQ / 4)));
+    ctx.fillStyle = COLORS.melody;
+    ctx.fillRect(stepIdx * colW + 1, rowIdx * rowH + 2, widthSteps * colW - 2, rowH - 4);
+  }
+
+  // Playhead
+  if (isPlaying && currentBar === prollBar) {
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(stepInBar * colW, 0); ctx.lineTo(stepInBar * colW, H); ctx.stroke();
+  }
+
+  // Chord label + type select
+  const chord = composition.chords.find(c => c.bar === prollBar);
+  document.getElementById('prollChordLabel').textContent = chord
+    ? `${NOTE_NAMES[((chord.root % 12) + 12) % 12]} ${chord.type}` : '—';
+  const typeSel = document.getElementById('prollChordType');
+  if (chord && typeSel.value !== chord.type) typeSel.value = chord.type;
+}
+
+function prollNoteAt(clientX, clientY) {
+  const canvas = document.getElementById('prollCanvas');
+  const rect = canvas.getBoundingClientRect();
+  const x = clientX - rect.left, y = clientY - rect.top;
+  const rows = prollRows();
+  const colW = rect.width / 16;
+  const rowH = rect.height / rows.length;
+  const stepIdx = Math.max(0, Math.min(15, Math.floor(x / colW)));
+  const rowIdx = Math.max(0, Math.min(rows.length - 1, Math.floor(y / rowH)));
+  return { stepIdx, note: rows[rowIdx] };
+}
+
+document.getElementById('prollCanvas').addEventListener('click', (e) => {
+  if (!composition) return;
+  const { stepIdx, note } = prollNoteAt(e.clientX, e.clientY);
+  const barStartTick = prollBar * PPQ * 4;
+  const tick = barStartTick + stepIdx * (PPQ / 4);
+  // If a note already exists at this step+pitch, remove it; otherwise add one.
+  const existingIdx = composition.melody.findIndex(n =>
+    n.note === note && Math.round((n.startTick - barStartTick) / (PPQ / 4)) === stepIdx);
+  if (existingIdx !== -1) {
+    composition.melody.splice(existingIdx, 1);
+  } else {
+    composition.melody.push({ note, startTick: tick, durationTicks: Math.round(PPQ / 4 * 0.9), velocity: 90 });
+  }
+  rebuildStepIndices();
+  drawPianoRoll();
+});
+
+document.getElementById('prollPrevBar').addEventListener('click', () => {
+  prollBar = Math.max(0, prollBar - 1);
+  document.getElementById('prollBarLabel').textContent = 'Bar ' + (prollBar + 1);
+  drawPianoRoll();
+});
+document.getElementById('prollNextBar').addEventListener('click', () => {
+  const maxBar = composition ? composition.bars - 1 : 0;
+  prollBar = Math.min(maxBar, prollBar + 1);
+  document.getElementById('prollBarLabel').textContent = 'Bar ' + (prollBar + 1);
+  drawPianoRoll();
+});
+document.getElementById('prollClearBar').addEventListener('click', () => {
+  if (!composition) return;
+  const barStartTick = prollBar * PPQ * 4;
+  const barEndTick = barStartTick + PPQ * 4;
+  composition.melody = composition.melody.filter(n => n.startTick < barStartTick || n.startTick >= barEndTick);
+  rebuildStepIndices();
+  drawPianoRoll();
+});
+document.getElementById('prollChordType').addEventListener('change', (e) => {
+  if (!composition) return;
+  const chord = composition.chords.find(c => c.bar === prollBar);
+  if (!chord) return;
+  const intervals = CHORDS[e.target.value] || CHORDS.maj;
+  chord.type = e.target.value;
+  chord.notes = intervals.map((iv, i) => {
+    if (i === 0) return chord.root;
+    if (i === 1) return chord.root + iv;
+    return chord.root + iv + 12;
+  });
+  drawPianoRoll();
+});
+
+populateChordTypeSelect();
 
 // ================================================================
 // 9. MIXER UI
@@ -1901,6 +2276,9 @@ async function handleMidiFiles(files) {
 
 async function handleWavFile(file) {
   try {
+    if (file.type && file.type.startsWith('video/')) {
+      throw new Error('That\'s a video file — export/convert its audio to .wav first (WAV import only decodes raw PCM audio, not video containers).');
+    }
     const buf = await file.arrayBuffer();
     importedWavData = await decodeWav(buf);
     wavInfluence = detectTransients(importedWavData, 5);
@@ -1932,11 +2310,13 @@ function exportSingleMIDI() {
   // Combine all tracks into one
   const allNotes = [];
 
-  // Melody (channel 0)
+  // Melody (channel 0) — composition.melody already spans every bar with
+  // absolute tick positions, so it's pushed once, not re-looped per bar.
+  // (The old code wrapped this in `for bar of bars` too, which duplicated
+  // every note `bars` times and shifted each copy further out — that's why
+  // exports were garbled/huge.)
   for (const n of composition.melody) {
-    for (let bar = 0; bar < composition.bars; bar++) {
-      allNotes.push({ note:n.note, startTick:n.startTick + bar*PPQ*4, durationTicks:n.durationTicks, velocity:n.velocity, channel:0 });
-    }
+    allNotes.push({ note:n.note, startTick:n.startTick, durationTicks:n.durationTicks, velocity:n.velocity, channel:0 });
   }
   // Chords (channel 1)
   for (const c of composition.chords) {
@@ -1946,9 +2326,7 @@ function exportSingleMIDI() {
   }
   // Bass (channel 2)
   for (const n of composition.bass) {
-    for (let bar = 0; bar < composition.bars; bar++) {
-      allNotes.push({ note:n.note, startTick:n.startTick + bar*PPQ*4, durationTicks:n.durationTicks, velocity:n.velocity, channel:2 });
-    }
+    allNotes.push({ note:n.note, startTick:n.startTick, durationTicks:n.durationTicks, velocity:n.velocity, channel:2 });
   }
   // Drums (channel 9)
   for (const [drumType, pattern] of Object.entries(composition.drums)) {
@@ -1971,13 +2349,11 @@ function exportMultiTrackMIDI() {
   const ppq = PPQ;
   const bpm = composition.bpm;
 
-  // Track 1: Melody
-  const melodyTrack = [];
-  for (let bar = 0; bar < composition.bars; bar++) {
-    for (const n of composition.melody) {
-      melodyTrack.push({ note:n.note, startTick:n.startTick + bar*PPQ*4, durationTicks:n.durationTicks, velocity:n.velocity, channel:0 });
-    }
-  }
+  // Track 1: Melody — see note in exportSingleMIDI about why this is no
+  // longer wrapped in an extra per-bar loop.
+  const melodyTrack = composition.melody.map(n => ({
+    note:n.note, startTick:n.startTick, durationTicks:n.durationTicks, velocity:n.velocity, channel:0
+  }));
 
   // Track 2: Chords
   const chordTrack = [];
@@ -1988,12 +2364,9 @@ function exportMultiTrackMIDI() {
   }
 
   // Track 3: Bass
-  const bassTrack = [];
-  for (let bar = 0; bar < composition.bars; bar++) {
-    for (const n of composition.bass) {
-      bassTrack.push({ note:n.note, startTick:n.startTick + bar*PPQ*4, durationTicks:n.durationTicks, velocity:n.velocity, channel:0 });
-    }
-  }
+  const bassTrack = composition.bass.map(n => ({
+    note:n.note, startTick:n.startTick, durationTicks:n.durationTicks, velocity:n.velocity, channel:0
+  }));
 
   // Track 4: Drums
   const drumTrack = [];
@@ -2114,6 +2487,9 @@ function generateAndRender() {
   buildSequencerGrid();
   buildArrangementView();
   document.getElementById('bpmInput').value = composition.bpm;
+  prollBar = 0;
+  document.getElementById('prollBarLabel').textContent = 'Bar 1';
+  drawPianoRoll();
 }
 
 // Start screen
@@ -2124,6 +2500,54 @@ document.getElementById('startBtn').addEventListener('click', () => {
   autoSelectInstruments('electronic');
   generateAndRender();
   buildMixer();
+});
+
+// ===== Settings modal =====
+const SETTINGS_KEY = 'midiForgeSettings';
+function loadSettings() {
+  try { return JSON.parse(localStorage.getItem(SETTINGS_KEY)) || {}; } catch(e) { return {}; }
+}
+function saveSettings(s) {
+  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(s)); } catch(e) {}
+}
+const userSettings = loadSettings();
+
+// Apply "skip splash" on load. iOS requires a user gesture before audio can
+// start, so instead of the Enter Studio button we arm audio on the very
+// first tap/click anywhere in the app.
+if (userSettings.showSplash === false) {
+  document.getElementById('startScreen').classList.add('hidden');
+  autoSelectInstruments('electronic');
+  generateAndRender();
+  buildMixer();
+  const armAudioOnce = () => {
+    initAudio();
+    ensureAudioRunning();
+    document.removeEventListener('pointerdown', armAudioOnce);
+  };
+  document.addEventListener('pointerdown', armAudioOnce, { once: true });
+} else {
+  document.getElementById('showSplashToggle').checked = true;
+}
+
+document.getElementById('settingsBtn').addEventListener('click', () => {
+  document.getElementById('showSplashToggle').checked = userSettings.showSplash !== false;
+  document.getElementById('settingsModal').classList.remove('hidden');
+});
+document.getElementById('settingsClose').addEventListener('click', () => {
+  document.getElementById('settingsModal').classList.add('hidden');
+});
+document.getElementById('settingsModal').addEventListener('click', (e) => {
+  if (e.target.id === 'settingsModal') document.getElementById('settingsModal').classList.add('hidden');
+});
+document.getElementById('showSplashToggle').addEventListener('change', (e) => {
+  userSettings.showSplash = e.target.checked;
+  saveSettings(userSettings);
+});
+document.getElementById('settingsResetAll').addEventListener('click', () => {
+  localStorage.removeItem(SETTINGS_KEY);
+  document.getElementById('showSplashToggle').checked = true;
+  document.getElementById('settingsModal').classList.add('hidden');
 });
 
 // Sidebar toggles (mobile)
@@ -2142,6 +2566,23 @@ document.getElementById('hybridToggle').addEventListener('change', (e) => {
   const show = e.target.checked;
   document.getElementById('styleB').style.display = show ? 'block' : 'none';
   document.getElementById('blendArrow').style.display = show ? 'inline' : 'none';
+});
+
+// BPM — live tempo change. Previously this input did nothing until you
+// pressed Generate; now it updates the running composition/scheduler
+// immediately, including mid-playback.
+document.getElementById('bpmInput').addEventListener('input', (e) => {
+  const v = parseInt(e.target.value);
+  if (!isNaN(v) && v >= 40 && v <= 240 && composition) {
+    composition.bpm = v;
+  }
+});
+document.getElementById('bpmInput').addEventListener('change', (e) => {
+  let v = parseInt(e.target.value);
+  if (isNaN(v)) v = 120;
+  v = Math.max(40, Math.min(240, v));
+  e.target.value = v;
+  if (composition) composition.bpm = v;
 });
 
 // Generate
@@ -2169,6 +2610,7 @@ document.querySelectorAll('.tab-btn').forEach(btn => {
     document.getElementById('tab-' + btn.dataset.tab).classList.remove('hidden');
     if (btn.dataset.tab === 'mixer') buildMixer();
     if (btn.dataset.tab === 'visualizer') drawVisualizer();
+    if (btn.dataset.tab === 'sequencer') drawPianoRoll();
   });
 });
 
@@ -2236,6 +2678,29 @@ document.getElementById('masterPan').addEventListener('input', (e) => {
   if (masterPan) masterPan.pan.pan.value = parseFloat(e.target.value) / 50;
 });
 
+// Sound Design panel
+document.getElementById('reverbAmount').addEventListener('input', (e) => {
+  if (soundFX.masterReverbGain) soundFX.masterReverbGain.gain.value = e.target.value / 100;
+});
+document.getElementById('delayAmount').addEventListener('input', (e) => {
+  if (soundFX.delayWet) soundFX.delayWet.gain.value = e.target.value / 100 * 0.5; // cap wet level so it doesn't overpower the mix
+});
+document.getElementById('delayTime').addEventListener('input', (e) => {
+  if (soundFX.delayNode) soundFX.delayNode.delayTime.value = e.target.value / 1000;
+});
+document.getElementById('driveAmount').addEventListener('input', (e) => {
+  if (soundFX.driveShaper) soundFX.driveShaper.curve = makeDriveCurve(parseInt(e.target.value));
+});
+document.getElementById('filterCutoff').addEventListener('input', (e) => {
+  if (soundFX.masterTilt) soundFX.masterTilt.frequency.value = parseInt(e.target.value);
+});
+
+// Arpeggiator panel
+document.getElementById('arpEnableToggle').addEventListener('change', (e) => { arpEnabled = e.target.checked; });
+document.getElementById('arpPatternSelect').addEventListener('change', (e) => { arpPattern = e.target.value; });
+document.getElementById('arpRateSelect').addEventListener('change', (e) => { arpRateDiv = parseInt(e.target.value); });
+document.getElementById('arpOctaveSelect').addEventListener('change', (e) => { arpOctaves = parseInt(e.target.value); });
+
 // Instrument selectors — update currentInstruments and re-generate
 document.getElementById('melodyInst').addEventListener('change', (e) => {
   currentInstruments.melody = e.target.value;
@@ -2272,6 +2737,8 @@ document.querySelectorAll('.preset-btn').forEach(btn => {
       jazz:      { styleA:'jazz', key:'Bb', scale:'blues', bpm:140, instruments:{ melody:'epiano', chord:'organ', bass:'acousticBass' } },
       rock:      { styleA:'pop', key:'E', scale:'major', bpm:120, instruments:{ melody:'guitar', chord:'guitar', bass:'synthBass' } },
       latin:     { styleA:'world', key:'D', scale:'minor', bpm:110, instruments:{ melody:'flute', chord:'guitar', bass:'acousticBass' } },
+      ambient:   { styleA:'electronic', key:'C', scale:'lydian', bpm:68, instruments:{ melody:'strings', chord:'synthPad', bass:'subBass' } },
+      indie:     { styleA:'pop', key:'G', scale:'mixolydian', bpm:104, instruments:{ melody:'guitar', chord:'epiano', bass:'acousticBass' } },
     };
     const p = presets[preset];
     if (!p) return;
