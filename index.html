@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
+<meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -9,6 +9,13 @@
 <title>MIDI Forge — Algorithmic Composition Studio</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <style>
+/* ========================================================================
+   MIDI Forge - Styles
+   - Reset + global
+   - Layout + panels
+   - Sequencer / piano roll / mixer
+   ======================================================================== */
+
 /* ===== RESET & GLOBAL ===== */
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; margin: 0; padding: 0; }
 input, select, textarea { -webkit-user-select: text; user-select: text; }
@@ -22,125 +29,107 @@ html { height: 100dvh; }
 body { height: 100dvh; display: flex; flex-direction: column; }
 
 /* ===== SCROLLBARS ===== */
-::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: #333; border-radius: 2px; }
+::-webkit-scrollbar-thumb { background: #333; border-radius: 4px; }
 
 /* ===== FORM ELEMENTS ===== */
-input[type=range] {
-  -webkit-appearance: none; appearance: none; background: transparent; cursor: pointer;
-  height: 32px; touch-action: manipulation; width: 100%;
-}
+input[type=range] { -webkit-appearance:none; appearance:none; background:transparent; height:32px; width:100%; }
 input[type=range]::-webkit-slider-runnable-track { height: 4px; background: #222; border-radius: 2px; }
-input[type=range]::-webkit-slider-thumb {
-  -webkit-appearance: none; margin-top: -6px; height: 16px; width: 16px;
-  border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px var(--accent-glow);
-}
+input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; height: 16px; width: 16px; background: var(--accent); border-radius: 50%; box-shadow: 0 0 8px var(--accent-glow); margin-top: -6px; }
 select, input[type=number], input[type=text] {
-  background: #1a1a24; border: 1px solid #2a2a36; color: #d4d4e0;
-  border-radius: 6px; padding: 6px 10px; font-size: 13px; min-height: 44px; width: 100%;
+  background: #1a1a24; border: 1px solid #2a2a36; color: #d4d4e0; border-radius: 6px; padding: 6px 10px; font-size: 13px; min-height: 44px; width: 100%;
 }
 select:focus, input:focus { outline: none; border-color: var(--accent); }
 
 /* ===== UTILITY ===== */
 .touch-target { min-height: 44px; min-width: 44px; }
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  border-radius: 8px; font-size: 13px; font-weight: 600; min-height: 44px; padding: 0 14px;
-  transition: all .15s; cursor: pointer; border: 1px solid #2a2a36; background: #14141c; color: #aaa;
-}
-.btn:active { transform: scale(.95); }
-.btn:hover { border-color: #444; color: #fff; }
-.btn-primary { background: var(--accent); color: #000; border-color: var(--accent); }
-.btn-primary:hover { filter: brightness(1.1); }
-.btn-danger { border-color: #ff4444; color: #ff4444; }
-.btn-danger:hover { background: #ff444420; }
+.btn { display:inline-flex; align-items:center; justify-content:center; gap:6px; border-radius:8px; font-size:13px; font-weight:600; min-height:44px; padding:0 14px; transition:all .15s; cursor:pointer; border:1px solid #2a2a36; background:#14141c; color:#aaa; }
+.btn:active{ transform:scale(.95); } .btn:hover{ border-color:#444; color:#fff; }
+.btn-primary{ background:var(--accent); color:#000; border-color:var(--accent); } .btn-primary:hover{ filter:brightness(1.08); }
+.btn-danger{ border-color:#ff4444; color:#ff4444; } .btn-danger:hover{ background:#ff444420; }
 
 /* ===== LAYOUT ===== */
-.app-header { flex-shrink: 0; height: 56px; display: flex; align-items: center; gap: 10px; padding: 0 14px;
-  background: #0c0c14; border-bottom: 1px solid #1a1a24; overflow-x: auto; }
-.app-footer { flex-shrink: 0; min-height: 64px; display: flex; align-items: center; gap: 10px; padding: 6px 14px;
-  background: #0c0c14; border-top: 1px solid #1a1a24; overflow-x: auto; }
-.app-main { flex: 1; min-height: 0; display: flex; overflow: hidden; }
-.app-sidebar-left { width: 280px; flex-shrink: 0; background: #0a0a10; border-right: 1px solid #1a1a24;
-  overflow-y: auto; overflow-x: hidden; padding: 12px; }
-.app-sidebar-right { width: 220px; flex-shrink: 0; background: #0a0a10; border-left: 1px solid #1a1a24;
-  overflow-y: auto; overflow-x: hidden; padding: 12px; }
-.app-center { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; padding: 8px; }
+.app-header { flex-shrink:0; height:56px; display:flex; align-items:center; gap:10px; padding:0 14px; background:#0c0c14; border-bottom:1px solid #1a1a24; overflow-x:auto; }
+.app-footer { flex-shrink:0; min-height:64px; display:flex; align-items:center; gap:10px; padding:6px 14px; background:#0c0c14; border-top:1px solid #1a1a24; overflow-x:auto; }
+.app-main { flex:1; min-height:0; display:flex; overflow:hidden; }
+.app-sidebar-left { width:280px; flex-shrink:0; background:#0a0a10; border-right:1px solid #1a1a24; overflow-y:auto; overflow-x:hidden; padding:12px; }
+.app-sidebar-right { width:260px; flex-shrink:0; background:#0a0a10; border-left:1px solid #1a1a24; overflow-y:auto; overflow-x:hidden; padding:12px; }
+.app-center { flex:1; min-width:0; display:flex; flex-direction:column; overflow:hidden; padding:8px; }
 
 /* ===== TAB BAR ===== */
-.tab-bar { flex-shrink: 0; display: flex; gap: 2px; padding: 4px 8px 0 8px; border-bottom: 1px solid #1a1a24; overflow-x: auto; }
-.tab-btn { padding: 8px 16px; font-size: 13px; font-weight: 600; color: #666; white-space: nowrap;
-  border-bottom: 2px solid transparent; cursor: pointer; min-height: 40px; display: flex; align-items: center; }
-.tab-btn.active { color: var(--accent); border-color: var(--accent); }
-.tab-btn:hover { color: #aaa; }
+.tab-bar { flex-shrink:0; display:flex; gap:2px; padding:4px 8px 0 8px; border-bottom:1px solid #1a1a24; overflow-x:auto; }
+.tab-btn { padding:8px 16px; font-size:13px; font-weight:600; color:#666; white-space:nowrap; border-bottom:2px solid transparent; cursor:pointer; min-height:40px; display:flex; align-items:center; }
+.tab-btn.active { color:var(--accent); border-color:var(--accent); } .tab-btn:hover { color:#aaa; }
 
-/* ===== STEP SEQUENCER ===== */
-/* make fixed-size cells so the sequencer isn't blocky on wide screens */
-.seq-container { display: flex; flex-direction: column; gap: 6px; padding: 10px; }
-.seq-row { display: grid; grid-template-columns: 96px repeat(16, 36px); gap: 6px; align-items: center; }
-.seq-cell { width: 36px; height: 36px; border: 1px solid #1a1a24; border-radius: 6px;
-  background: #12121a; cursor: pointer; transition: background .1s, border-color .1s; touch-action: manipulation; display:flex; align-items:center; justify-content:center; }
-.seq-cell:active { transform: scale(.95); }
-.seq-cell.active { background: var(--accent); border-color: var(--accent); box-shadow: 0 0 6px var(--accent-glow); color:#000; font-weight:700; }
-.seq-cell.playhead { outline: 2px solid #fff; outline-offset: -2px; }
-.seq-label { font-size: 12px; color: #aaa; text-align: right; padding-right: 8px; font-weight: 700; }
+/* ===== SEQUENCER ===== */
+/* Use fixed cell size so the sequencer doesn't explode on large screens */
+.seq-container { display:flex; flex-direction:column; gap:6px; padding:10px; }
+.seq-row { display:grid; grid-template-columns: 110px repeat(16, 40px); gap:6px; align-items:center; }
+.seq-cell { width:40px; height:40px; border:1px solid #1a1a24; border-radius:6px; background:#12121a; cursor:pointer; display:flex; align-items:center; justify-content:center; transition: all .1s; }
+.seq-cell:active { transform:scale(.96); } .seq-cell.active{ background:var(--accent); border-color:var(--accent); color:#000; font-weight:700; box-shadow:0 0 6px var(--accent-glow); }
+.seq-cell.playhead { outline:2px solid #fff; outline-offset:-2px; }
+.seq-label { font-size:12px; color:#aaa; text-align:right; padding-right:8px; font-weight:700; }
+
+/* ===== PIANO ROLL ===== */
+.piano-roll { background:#05050a; border-radius:8px; padding:8px; border:1px solid #111; margin:10px 0; overflow:auto; height:260px; }
 
 /* ===== MIXER ===== */
-.mixer-strip { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 8px;
-  border-radius: 8px; background: #11111a; border: 1px solid #1a1a24; min-width: 90px; }
-.mixer-label { font-size: 10px; color: #888; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; }
+.mixer-strip { display:flex; flex-direction:column; align-items:center; gap:6px; padding:12px 8px; border-radius:8px; background:#11111a; border:1px solid #1a1a24; min-width:90px; }
+.mixer-label { font-size:10px; color:#888; font-weight:700; text-transform:uppercase; letter-spacing:.5px; }
+
+/* ===== PANELS ===== */
+.panel { background:#0c0c14; border:1px solid #1a1a24; border-radius:8px; padding:12px; margin-bottom:10px; }
+.panel-title { font-size:11px; text-transform:uppercase; letter-spacing:1px; color:#666; font-weight:700; margin-bottom:8px; }
+.section-label { font-size:11px; color:#555; font-weight:600; margin-bottom:6px; }
 
 /* ===== ACCENTS ===== */
 :root {
   --accent: #00d9ff;
-  --accent-glow: rgba(0,217,255,.3);
+  --accent-glow: rgba(0,217,255,.28);
   --melody-color: #00d9ff;
   --chord-color: #ff6b9d;
   --bass-color: #7fff7f;
   --drum-color: #ffaa00;
 }
 
-/* ===== PANELS ===== */
-.panel { background: #0c0c14; border: 1px solid #1a1a24; border-radius: 8px; padding: 12px; margin-bottom: 10px; }
-.panel-title { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: #666; font-weight: 700; margin-bottom: 8px; }
-.section-label { font-size: 11px; color: #555; font-weight: 600; margin-bottom: 4px; }
-
-/* ===== FILE INPUT ===== */
-.file-drop { border: 2px dashed #2a2a36; border-radius: 8px; padding: 14px; text-align: center; cursor: pointer; transition: border-color .2s; }
-.file-drop:hover, .file-drop.dragover { border-color: var(--accent); }
-.file-drop-icon { font-size: 24px; margin-bottom: 4px; }
-.file-drop-text { font-size: 12px; color: #777; }
-
-/* ===== PIANO ROLL ===== */
-.piano-roll {
-  background: #05050a; border-radius:8px; padding:8px; border:1px solid #111;
-  margin: 10px 0; overflow: auto; height: 220px;
-}
-
-/* ===== START SCREEN (REMOVED) ===== */
-.hidden { display: none !important; }
-
+/* small screens sliding sidebars */
 @media (max-width: 1024px) {
-  .app-sidebar-left, .app-sidebar-right { position: absolute; top: 0; bottom: 0; z-index: 50; }
-  .app-sidebar-left { left: 0; transform: translateX(-100%); transition: transform .2s; }
-  .app-sidebar-right { right: 0; transform: translateX(100%); transition: transform .2s; }
-  .app-sidebar-left.open { transform: translateX(0); box-shadow: 4px 0 20px rgba(0,0,0,.5); }
-  .app-sidebar-right.open { transform: translateX(0); box-shadow: -4px 0 20px rgba(0,0,0,.5); }
+  .app-sidebar-left, .app-sidebar-right { position:absolute; top:0; bottom:0; z-index:50; }
+  .app-sidebar-left { left:0; transform:translateX(-100%); transition:transform .22s; }
+  .app-sidebar-right { right:0; transform:translateX(100%); transition:transform .22s; }
+  .app-sidebar-left.open { transform:translateX(0); box-shadow:4px 0 20px rgba(0,0,0,.5); }
+  .app-sidebar-right.open { transform:translateX(0); box-shadow:-4px 0 20px rgba(0,0,0,.5); }
 }
+
+/* helper for visually-hidden content used in accessibility or toggles */
+.sr-only { position:absolute; left:-9999px; }
+.hidden { display:none !important; }
 </style>
 </head>
 <body>
 
-<!-- Splash removed per request; UI is shown immediately -->
+<!-- START SCREEN (optional)
+     Kept as an option. By default it's hidden on load (app boots directly),
+     but we keep the markup and logic so the original UX can be toggled back if desired. -->
+<div id="startScreen" class="hidden" style="position:fixed;inset:0;z-index:400;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(135deg,#06060a 0%,#0c0c14 100%);gap:18px;">
+  <div class="start-logo" style="font-size:34px;font-weight:800;letter-spacing:2px;color:var(--accent);text-shadow:0 0 20px rgba(0,217,255,.25);">⬡ MIDI FORGE</div>
+  <div class="start-sub" style="font-size:14px;color:#8b8b9a;text-align:center;max-width:420px;line-height:1.5;">Algorithmic Composition & Mashup Studio — compose, blend styles, import MIDI/WAV/video, edit piano-roll and export multi-track MIDI/audio.</div>
+  <div style="display:flex;gap:8px;">
+    <button id="startBtn" class="btn btn-primary touch-target">▶ Enter Studio</button>
+    <button id="startSkip" class="btn touch-target">Skip</button>
+  </div>
+</div>
 
+<!-- HEADER -->
 <div class="app-header">
   <button id="toggleLeft" class="btn touch-target" style="min-width:44px;padding:0 10px;">☰</button>
   <div style="font-weight:800;color:var(--accent);letter-spacing:1px;font-size:16px;white-space:nowrap;">⬡ FORGE</div>
-  <div style="width:1px;height:24px;background:#2a2a36;margin:0 4px;"></div>
+  <div style="width:1px;height:24px;background:#2a2a36;margin:0 8px;"></div>
 
-  <div style="display:flex;align-items:center;gap:6px;white-space:nowrap;">
+  <div style="display:flex;align-items:center;gap:8px;">
     <span style="font-size:11px;color:#666;font-weight:600;">STYLE</span>
-    <select id="styleA" style="width:auto;min-width:120px;">
+    <select id="styleA" style="min-width:140px;">
       <option value="pop">Pop / Rock</option>
       <option value="electronic" selected>Electronic / Dance</option>
       <option value="jazz">Jazz / Blues</option>
@@ -148,29 +137,22 @@ select:focus, input:focus { outline: none; border-color: var(--accent); }
       <option value="indie">Indie</option>
       <option value="world">World / Traditional</option>
     </select>
-    <span id="blendArrow" style="display:none;color:#666;">×</span>
-    <select id="styleB" style="display:none;width:auto;min-width:120px;">
-      <option value="pop">Pop / Rock</option>
-      <option value="electronic">Electronic / Dance</option>
-      <option value="jazz">Jazz / Blues</option>
-      <option value="world">World / Traditional</option>
-    </select>
   </div>
 
-  <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:#aaa;cursor:pointer;white-space:nowrap;">
+  <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:#aaa;margin-left:6px;white-space:nowrap;">
     <input type="checkbox" id="hybridToggle" style="width:18px;height:18px;accent-color:var(--accent);">
     <span>Hybrid Blend</span>
   </label>
 
   <div style="flex:1;"></div>
 
-  <div style="display:flex;align-items:center;gap:6px;white-space:nowrap;">
-    <select id="keySelect" style="width:auto;min-width:60px;">
+  <div style="display:flex;align-items:center;gap:6px;white-space:nowrap;margin-right:8px;">
+    <select id="keySelect" style="min-width:60px;">
       <option>C</option><option>C#</option><option>D</option><option>Eb</option><option>E</option>
       <option>F</option><option>F#</option><option>G</option><option>Ab</option><option>A</option>
       <option>Bb</option><option>B</option>
     </select>
-    <select id="scaleSelect" style="width:auto;min-width:110px;">
+    <select id="scaleSelect" style="min-width:120px;">
       <option value="major" selected>Major</option>
       <option value="minor">Natural Min</option>
       <option value="harmonicMinor">Harm Minor</option>
@@ -182,44 +164,44 @@ select:focus, input:focus { outline: none; border-color: var(--accent); }
     </select>
   </div>
 
-  <div style="display:flex;align-items:center;gap:4px;white-space:nowrap;">
+  <div style="display:flex;align-items:center;gap:6px;white-space:nowrap;margin-right:6px;">
     <span style="font-size:11px;color:#666;font-weight:600;">BPM</span>
-    <input type="number" id="bpmInput" value="120" min="40" max="240" style="width:60px;text-align:center;color:var(--accent);font-weight:700;">
+    <input type="number" id="bpmInput" value="120" min="40" max="240" style="width:64px;text-align:center;color:var(--accent);font-weight:700;">
   </div>
 
-  <div style="width:1px;height:24px;background:#2a2a36;margin:0 4px;"></div>
+  <div style="width:1px;height:24px;background:#2a2a36;margin:0 8px;"></div>
   <button id="generateBtn" class="btn btn-primary touch-target">⚡ Generate</button>
   <button id="toggleRight" class="btn touch-target" style="min-width:44px;padding:0 10px;">⚙</button>
 </div>
 
+<!-- APP MAIN -->
 <div class="app-main">
-
+  <!-- LEFT PANEL -->
   <div id="leftPanel" class="app-sidebar-left">
     <div class="panel">
       <div class="panel-title">📂 Import Files</div>
-      
-      <div id="midiDrop" class="file-drop" style="margin-bottom:10px;">
+      <div id="midiDrop" class="file-drop" style="margin-bottom:10px;cursor:pointer;">
         <div class="file-drop-icon">🎵</div>
-        <div class="file-drop-text">Import MIDI (.mid)</div>
-        <input type="file" id="midiInput" accept=".mid,.midi" multiple style="display:none;">
+        <div class="file-drop-text">Import MIDI (.mid, .midi)</div>
+        <input id="midiInput" type="file" accept=".mid,.midi" multiple style="display:none;">
       </div>
       <div id="midiFileList" style="font-size:11px;color:#00d9ff;margin-bottom:8px;word-break:break-all;"></div>
 
-      <div id="wavDrop" class="file-drop">
+      <div id="wavDrop" class="file-drop" style="cursor:pointer;">
         <div class="file-drop-icon">🔊</div>
         <div class="file-drop-text">Import WAV / Audio / Video</div>
-        <input type="file" id="wavInput" accept="audio/*,video/*" style="display:none;">
+        <input id="wavInput" type="file" accept="audio/*,video/*" style="display:none;">
       </div>
       <div id="wavFileName" style="font-size:11px;color:#7fff7f;margin-top:6px;word-break:break-all;"></div>
     </div>
 
     <div class="panel">
       <div class="panel-title">📏 Arrangement Length</div>
-      <div style="display:flex;flex-wrap:wrap;gap:4px;">
-        <button class="btn length-btn touch-target" data-bars="4" style="min-width:45px;">4</button>
-        <button class="btn length-btn touch-target" data-bars="8" style="min-width:45px;">8</button>
-        <button class="btn length-btn touch-target active" data-bars="16" style="min-width:45px;">16</button>
-        <button class="btn length-btn touch-target" data-bars="32" style="min-width:45px;">32</button>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;">
+        <button class="btn length-btn touch-target" data-bars="4" style="min-width:48px;">4</button>
+        <button class="btn length-btn touch-target" data-bars="8" style="min-width:48px;">8</button>
+        <button class="btn length-btn touch-target active" data-bars="16" style="min-width:48px;">16</button>
+        <button class="btn length-btn touch-target" data-bars="32" style="min-width:48px;">32</button>
       </div>
     </div>
 
@@ -237,6 +219,7 @@ select:focus, input:focus { outline: none; border-color: var(--accent); }
     </div>
   </div>
 
+  <!-- CENTER -->
   <div class="app-center">
     <div class="tab-bar">
       <div class="tab-btn active" data-tab="sequencer">🥁 Step Sequencer</div>
@@ -245,37 +228,43 @@ select:focus, input:focus { outline: none; border-color: var(--accent); }
       <div class="tab-btn" data-tab="arrangement">🎼 Arrangement</div>
     </div>
 
+    <!-- SEQUENCER TAB -->
     <div id="tab-sequencer" class="tab-content" style="flex:1;overflow:auto;">
       <div style="padding:10px;">
         <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
           <span style="font-size:13px;font-weight:700;color:#aaa;">8-Track Drum Sequencer</span>
           <div style="flex:1;"></div>
           <button id="seqClear" class="btn btn-danger touch-target" style="font-size:11px;">Clear</button>
-          <button id="seqRandom" class="btn touch-target" style="font-size:11px;">🎲 Random</button>
+          <button id="seqRandom" class="btn touch-target" style="font-size:11px;margin-left:6px;">🎲 Random</button>
         </div>
-        <div id="seqContainer" class="seq-container"></div>
+
+        <div id="seqContainer" class="seq-container" aria-label="Drum step sequencer"></div>
 
         <div id="pianoRoll" class="piano-roll panel">
           <canvas id="pianoCanvas" style="width:100%;height:200px;display:block;"></canvas>
-          <div style="font-size:12px;color:#777;margin-top:6px;">Click to add notes. Drag to adjust length. Use the visualizer tab to see the playhead.</div>
+          <div style="font-size:12px;color:#777;margin-top:8px;">Click to add notes. Drag to edit note length. Right-click to delete.</div>
         </div>
       </div>
     </div>
 
-    <div id="tab-mixer" class="tab-content hidden" style="flex:1;overflow:auto;padding:16px;">
-      <div style="font-size:14px;font-weight:700;color:#aaa;margin-bottom:14px;text-align:center;">Multi-Track Studio Mixer</div>
+    <!-- MIXER -->
+    <div id="tab-mixer" class="tab-content hidden" style="flex:1;overflow:auto;padding:12px;">
+      <div style="font-size:14px;font-weight:700;color:#aaa;margin-bottom:10px;text-align:center;">Multi-Track Studio Mixer</div>
       <div id="mixerStrips" style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;"></div>
     </div>
 
+    <!-- VISUALIZER -->
     <div id="tab-visualizer" class="tab-content hidden" style="flex:1;display:flex;flex-direction:column;overflow:hidden;">
       <canvas id="vizCanvas" style="flex:1;width:100%;background:#06060a;"></canvas>
     </div>
 
+    <!-- ARRANGEMENT -->
     <div id="tab-arrangement" class="tab-content hidden" style="flex:1;overflow:auto;padding:14px;">
-      <div id="arrangementView" style="font-size:12px;color:#888;line-height:2;"></div>
+      <div id="arrangementView" style="font-size:13px;color:#999;line-height:1.9;"></div>
     </div>
   </div>
 
+  <!-- RIGHT PANEL -->
   <div id="rightPanel" class="app-sidebar-right">
     <div class="panel">
       <div class="panel-title">🎹 Instruments</div>
@@ -286,7 +275,7 @@ select:focus, input:focus { outline: none; border-color: var(--accent); }
         <option value="epiano">Electric Piano</option>
         <option value="flute">Flute</option>
       </select>
-      
+
       <div class="section-label">Chords</div>
       <select id="chordInst" style="margin-bottom:10px;">
         <option value="synthPad" selected>Synth Pad</option>
@@ -305,14 +294,16 @@ select:focus, input:focus { outline: none; border-color: var(--accent); }
     <div class="panel">
       <div class="panel-title">⚙ Sound / Effects</div>
       <div class="section-label">ADSR (ms / level)</div>
-      <div style="display:flex;gap:6px;margin-bottom:8px;">
-        <input id="attack" type="number" min="0" value="10" style="width:60px;"> <span style="font-size:12px;color:#777;align-self:center;">A</span>
-        <input id="decay" type="number" min="0" value="120" style="width:60px;"> <span style="font-size:12px;color:#777;align-self:center;">D</span>
-        <input id="sustain" type="number" min="0" max="100" value="70" style="width:60px;"> <span style="font-size:12px;color:#777;align-self:center;">S%</span>
-        <input id="release" type="number" min="0" value="250" style="width:60px;"> <span style="font-size:12px;color:#777;align-self:center;">R</span>
+      <div style="display:flex;gap:8px;margin-bottom:8px;align-items:center;">
+        <div style="display:flex;flex-direction:column;align-items:flex-start;"><input id="attack" type="number" min="0" value="10" style="width:64px;"><small style="color:#888">A ms</small></div>
+        <div style="display:flex;flex-direction:column;align-items:flex-start;"><input id="decay" type="number" min="0" value="120" style="width:64px;"><small style="color:#888">D ms</small></div>
+        <div style="display:flex;flex-direction:column;align-items:flex-start;"><input id="sustain" type="number" min="0" max="100" value="70" style="width:64px;"><small style="color:#888">S %</small></div>
+        <div style="display:flex;flex-direction:column;align-items:flex-start;"><input id="release" type="number" min="0" value="250" style="width:64px;"><small style="color:#888">R ms</small></div>
       </div>
+
       <div class="section-label">Filter Cutoff</div>
       <input id="cutoff" type="range" min="200" max="8000" value="2000" style="margin-bottom:8px;">
+
       <div class="section-label">Arpeggiator</div>
       <label style="display:flex;gap:8px;align-items:center;"><input type="checkbox" id="arpEnable"> Enable</label>
       <select id="arpRate" style="margin-top:6px;width:100%;">
@@ -320,60 +311,95 @@ select:focus, input:focus { outline: none; border-color: var(--accent); }
         <option value="8" selected>1/8</option>
         <option value="16">1/16</option>
       </select>
-      <div style="height:6px;"></div>
+
+      <div style="height:8px;"></div>
       <button id="presetAmbient" class="btn touch-target" style="width:100%;margin-bottom:6px;">Preset: Ambient</button>
       <button id="presetIndie" class="btn touch-target" style="width:100%;">Preset: Indie</button>
     </div>
   </div>
-
 </div>
 
+<!-- FOOTER / TRANSPORT -->
 <div class="app-footer">
-  <button id="playBtn" class="btn btn-primary touch-target" style="min-width:60px;">▶ Play</button>
-  <button id="stopBtn" class="btn touch-target" style="min-width:60px;">⬛ Stop</button>
-  <div style="display:flex;align-items:center;gap:6px;white-space:nowrap;margin-left:12px;">
+  <button id="playBtn" class="btn btn-primary touch-target" style="min-width:72px;">▶ Play</button>
+  <button id="stopBtn" class="btn touch-target" style="min-width:72px;">⬛ Stop</button>
+
+  <div style="display:flex;align-items:center;gap:8px;white-space:nowrap;margin-left:12px;">
     <span style="font-size:12px;color:#666;">Bar:</span>
     <span id="curBar" style="font-size:14px;color:var(--accent);font-weight:700;">1</span>
     <span style="font-size:12px;color:#666;margin-left:8px;">Beat:</span>
     <span id="curBeat" style="font-size:14px;color:var(--accent);font-weight:700;">1</span>
   </div>
+
   <div style="flex:1;"></div>
   <button id="exportSingle" class="btn touch-target" style="font-size:12px;">📥 Export Single MIDI</button>
-  <button id="exportMulti" class="btn touch-target" style="font-size:12px;">📥 Export Multi-Track MIDI</button>
+  <button id="exportMulti" class="btn touch-target" style="font-size:12px;margin-left:6px;">📥 Export Multi-Track MIDI</button>
 </div>
 
+<!-- =========================================================================================
+     SCRIPT
+     - This section contains the full implementation.
+     - It is verbose and includes helpers and comments so it's easy to follow.
+     ========================================================================================= -->
 <script>
 'use strict';
 
-/* ========= Global state ========= */
+/* =========================================================================
+   Global state
+   ========================================================================= */
+// Audio context & scheduler
 let audioCtx = null;
 let isPlaying = false;
-let currentBpm = 120;
+let playbackTimer = null; // coarse timer (setInterval) for steps - we use it for now
+let currentTick = 0; // 1/16th note ticks
 let currentBarCount = 16;
-let currentTick = 0;
-let playbackTimer = null;
-let vizRAF = null;
+let currentBpm = 120;
 
-const DRUM_TRACKS = ['Kick', 'Snare', 'Closed HiHat', 'Open HiHat', 'Clap', 'Low Tom', 'High Tom', 'Crash'];
-let seqGridState = Array(8).fill(0).map(() => Array(16).fill(false));
+// Sequencer / grid
+const DRUM_TRACKS = ['Kick','Snare','Closed HiHat','Open HiHat','Clap','Low Tom','High Tom','Crash'];
+let seqGridState = Array(8).fill(0).map(()=>Array(16).fill(false));
 
+// Song data - stores note lists, loops, audio sample etc.
 let songData = {
-  melody: [],
-  chords: [],
+  melody: [],    // { note, startTick, durationTicks, velocity }
+  chords: [],    // chords for arpeggiator / chord tracks
   bass: [],
-  drums: [],
-  sample: null
+  drums: [],     // optional: converted from seqGridState for export
+  sample: null   // AudioBuffer for imported audio
 };
 
-/* ===== Helpers: safe audio context creation/resume ===== */
+// UI state + debug logs (kept verbose to help trace)
+let debugLogs = [];
+function logDebug() {
+  const args = Array.from(arguments);
+  debugLogs.push(args.join(' '));
+  if (debugLogs.length > 200) debugLogs.shift();
+  // console.debug.apply(console, args);
+}
+
+/* =========================================================================
+   Audio context helper
+   - Centralized creation / resume of audio context (important on iOS)
+   ========================================================================= */
 function getAudioContext() {
   if (!audioCtx) {
     audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    logDebug('AudioContext created');
   }
   return audioCtx;
 }
 
-/* ===== Improved Synth with ADSR + Filter ===== */
+/* =========================================================================
+   Small utility helpers
+   ========================================================================= */
+function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+function msToSec(ms){ return (ms || 0) / 1000; }
+
+/* =========================================================================
+   Synth: playable note with ADSR and filter
+   - Accepts instrument name and uses simple oscillator + filter + gain
+   - Uses UI ADSR controls for real-time tweaking
+   ========================================================================= */
 function playSynthNote(inst, note, duration = 0.25, velocity = 90, trackType = 'melody', opts = {}) {
   const ctx = getAudioContext();
   if (!ctx) return;
@@ -382,92 +408,102 @@ function playSynthNote(inst, note, duration = 0.25, velocity = 90, trackType = '
   const now = ctx.currentTime;
   const freq = 440 * Math.pow(2, (note - 69) / 12);
 
+  // nodes
   const osc = ctx.createOscillator();
   const filter = ctx.createBiquadFilter();
   const gain = ctx.createGain();
 
-  // instrument mapping
-  const instName = (inst || '').toLowerCase();
-  if (instName.includes('bass') || trackType === 'bass') {
-    osc.type = 'sawtooth';
-    filter.type = 'lowpass';
-  } else if (instName.includes('pad') || trackType === 'chord') {
-    osc.type = 'triangle';
-    filter.type = 'lowpass';
-  } else if (instName.includes('flute')) {
-    osc.type = 'sine';
-    filter.type = 'lowpass';
-  } else {
-    osc.type = 'sawtooth';
-    filter.type = 'lowpass';
-  }
+  // choose oscillator type from instrument name heuristics
+  const name = (inst || '').toLowerCase();
+  if (name.includes('bass') || trackType === 'bass') { osc.type='sawtooth'; filter.type='lowpass'; }
+  else if (name.includes('pad') || trackType === 'chord') { osc.type='triangle'; filter.type='lowpass'; }
+  else if (name.includes('flute')) { osc.type='sine'; filter.type='lowpass'; }
+  else if (name.includes('square')) { osc.type='square'; filter.type='lowpass'; }
+  else { osc.type='sawtooth'; filter.type='lowpass'; }
 
-  const cutoff = Number(document.getElementById('cutoff').value || 2000);
-  filter.frequency.setValueAtTime(cutoff, now);
-
-  // ADSR from UI (ms -> seconds) and sustain percent
+  // read UI ADSR controls
   const attackMs = Number(document.getElementById('attack').value || 10);
-  const decayMs = Number(document.getElementById('decay').value || 120);
+  const decayMs  = Number(document.getElementById('decay').value || 120);
   const sustainPct = Number(document.getElementById('sustain').value || 70);
   const releaseMs = Number(document.getElementById('release').value || 250);
+  const cutoff = Number(document.getElementById('cutoff').value || 2000);
 
   const a = Math.max(0.001, attackMs / 1000);
   const d = Math.max(0.001, decayMs / 1000);
-  const s = Math.max(0, Math.min(1, sustainPct / 100));
+  const s = clamp(sustainPct / 100, 0, 1);
   const r = Math.max(0.001, releaseMs / 1000);
 
-  const maxGain = (velocity / 127) * 0.25;
+  const maxGain = (velocity / 127) * 0.28;
+
+  // schedule gain envelope (exponential ramps for smoothness)
   gain.gain.setValueAtTime(0.0001, now);
   gain.gain.exponentialRampToValueAtTime(Math.max(0.001, maxGain), now + a);
-  gain.gain.exponentialRampToValueAtTime(Math.max(0.001, maxGain * s), now + a + d);
-  gain.gain.setValueAtTime(Math.max(0.001, maxGain * s), now + duration);
+  gain.gain.exponentialRampToValueAtTime(Math.max(0.0001, maxGain * s), now + a + d);
+  // hold sustain until note-off time:
+  gain.gain.setValueAtTime(Math.max(0.0001, maxGain * s), now + duration);
+  // release after note length:
   gain.gain.exponentialRampToValueAtTime(0.0001, now + duration + r);
 
   osc.frequency.setValueAtTime(freq, now);
+  filter.frequency.setValueAtTime(cutoff, now);
+
+  // connect nodes: osc -> filter -> gain -> destination (future: FX bus)
   osc.connect(filter);
   filter.connect(gain);
-
-  // Simple global effects path (for now straight to destination)
   gain.connect(ctx.destination);
 
+  // start / stop
   osc.start(now);
-  osc.stop(now + duration + r + 0.1);
+  // stop after envelope ends to free resources
+  osc.stop(now + duration + r + 0.05);
 }
 
-/* ===== Drum synth (basic) ===== */
+/* =========================================================================
+   Drum synth: simple synthesized percussion
+   - Kick: low pitched sine with pitch drop
+   - Snare: noise-ish square (approximation)
+   - Hi-hats: filtered high-frequency sine bursts
+   ========================================================================= */
 function playDrumSound(trackIdx) {
   const ctx = getAudioContext();
   if (!ctx) return;
-  if (ctx.state === 'suspended') ctx.resume();
+  const now = ctx.currentTime;
 
   const osc = ctx.createOscillator();
   const gain = ctx.createGain();
-  const now = ctx.currentTime;
 
-  if (trackIdx === 0) { // Kick
-    osc.type = 'sine';
+  // default
+  osc.type = 'sine';
+  gain.gain.setValueAtTime(0.2, now);
+
+  if (trackIdx === 0) { // kick
     osc.frequency.setValueAtTime(120, now);
-    osc.frequency.exponentialRampToValueAtTime(0.01, now + 0.25);
-    gain.gain.setValueAtTime(0.8, now);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.25);
-  } else if (trackIdx === 1 || trackIdx === 4) { // Snare / Clap
+    osc.frequency.exponentialRampToValueAtTime(0.01, now + 0.23);
+    gain.gain.setValueAtTime(0.9, now);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.23);
+  } else if (trackIdx === 1 || trackIdx === 4) { // snare / clap
     osc.type = 'square';
-    osc.frequency.setValueAtTime(250, now);
-    gain.gain.setValueAtTime(0.4, now);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.15);
-  } else { // HiHats / Toms / Percussion
+    osc.frequency.setValueAtTime(300, now);
+    gain.gain.setValueAtTime(0.45, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+  } else { // hats / toms
     osc.type = 'sine';
-    osc.frequency.setValueAtTime(600 + (trackIdx * 80), now);
+    osc.frequency.setValueAtTime(600 + trackIdx * 80, now);
     gain.gain.setValueAtTime(0.22, now);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.08);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
   }
+
   osc.connect(gain);
   gain.connect(ctx.destination);
   osc.start(now);
-  osc.stop(now + 0.3);
+  osc.stop(now + 0.28);
 }
 
-/* ===== UI Builders ===== */
+/* =========================================================================
+   Sequencer UI building
+   - Renders per-row step buttons and wires click handlers
+   - The sequencer grid is fixed-size cells to avoid blocky huge UI
+   ========================================================================= */
 function buildSequencerUI() {
   const container = document.getElementById('seqContainer');
   container.innerHTML = '';
@@ -481,14 +517,14 @@ function buildSequencerUI() {
     label.innerText = trackName;
     row.appendChild(label);
 
-    for (let colIdx = 0; colIdx < 16; colIdx++) {
+    for (let col=0; col<16; col++) {
       const cell = document.createElement('div');
-      cell.className = `seq-cell ${seqGridState[rowIdx][colIdx] ? 'active' : ''}`;
+      cell.className = 'seq-cell' + (seqGridState[rowIdx][col] ? ' active' : '');
       cell.dataset.row = rowIdx;
-      cell.dataset.col = colIdx;
-      cell.title = `${trackName} - ${colIdx + 1}`;
+      cell.dataset.col = col;
+      cell.title = `${trackName} ${col+1}`;
       cell.addEventListener('click', () => {
-        seqGridState[rowIdx][colIdx] = !seqGridState[rowIdx][colIdx];
+        seqGridState[rowIdx][col] = !seqGridState[rowIdx][col];
         cell.classList.toggle('active');
       });
       row.appendChild(cell);
@@ -497,47 +533,33 @@ function buildSequencerUI() {
   });
 }
 
-function buildMixerUI() {
-  const container = document.getElementById('mixerStrips');
-  container.innerHTML = '';
-  const tracks = ['Melody', 'Chords', 'Bass', 'Drums'];
-
-  tracks.forEach(t => {
-    const strip = document.createElement('div');
-    strip.className = 'mixer-strip';
-    strip.innerHTML = `
-      <div class="mixer-label">${t}</div>
-      <input type="range" min="0" max="100" value="80" style="writing-mode: bt-linear; appearance: slider-vertical; width:20px; height:100px;">
-      <span style="font-size:10px;color:#666;">0 dB</span>
-    `;
-    container.appendChild(strip);
-  });
-}
-
-/* ===== Piano-roll (click-to-add, redraw) ===== */
+/* =========================================================================
+   Piano-roll: basic click-to-add notes and redraw
+   - Canvas is used for faster drawing than DOM
+   - Adds a few interactive behaviors: click to add, (drag to resize stub)
+   ========================================================================= */
 function buildPianoRoll() {
   const canvas = document.getElementById('pianoCanvas');
   const parent = canvas.parentElement;
   const dpr = window.devicePixelRatio || 1;
-  const w = parent.clientWidth;
+  const w = Math.max(600, parent.clientWidth);
   const h = 200;
-  canvas.width = Math.max(600, Math.floor(w * dpr));
+
+  canvas.width = Math.floor(w * dpr);
   canvas.height = Math.floor(h * dpr);
   canvas.style.width = w + 'px';
   canvas.style.height = h + 'px';
-  const ctx = canvas.getContext('2d');
-  ctx.scale(dpr, dpr);
 
-  // draw background & grid
-  ctx.clearRect(0, 0, w, h);
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  // background
   ctx.fillStyle = '#06060a';
   ctx.fillRect(0, 0, w, h);
 
+  // grid
   const totalTicks = currentBarCount * 16;
   const tickWidth = w / totalTicks;
-  const keyHeight = h / 12; // show 12 rows for simplicity
-
-  // vertical grid lines
   ctx.strokeStyle = '#0f0f14';
   ctx.lineWidth = 1;
   for (let t = 0; t <= totalTicks; t++) {
@@ -548,42 +570,50 @@ function buildPianoRoll() {
     ctx.stroke();
   }
 
-  // draw notes (melody)
+  // draw notes in melody
   songData.melody.forEach(n => {
     const x = n.startTick * tickWidth;
-    const wRect = Math.max(2, n.durationTicks * tickWidth);
-    // map note to y: clamp MIDI range 36..84 to 0..h
-    const y = ((84 - n.note) / 48) * h;
+    const width = Math.max(2, n.durationTicks * tickWidth);
+    // map note to Y position (MIDI 36..84 mapped to 0..h)
+    const noteMin = 36, noteMax = 84;
+    const y = ((noteMax - n.note) / (noteMax - noteMin)) * h;
     ctx.fillStyle = '#00d9ff';
-    ctx.fillRect(x, y, wRect - 1, 10);
+    ctx.fillRect(x, y, width-1, 10);
+    // optional: draw velocity indicator
+    ctx.fillStyle = '#003f44';
+    ctx.fillRect(x, y+10, Math.max(1, (n.velocity/127)*width), 3);
   });
 
-  // click handler to add notes
+  // simple add-on: click to add a note
   canvas.onclick = (ev) => {
     const rect = canvas.getBoundingClientRect();
     const x = ev.clientX - rect.left;
     const y = ev.clientY - rect.top;
     const tick = Math.floor(x / tickWidth);
-    const note = Math.round(84 - (y / h) * 48);
+    const noteMin = 36, noteMax = 84;
+    const note = Math.round(noteMax - (y / h) * (noteMax - noteMin));
     songData.melody.push({ note, startTick: tick, durationTicks: 2, velocity: 100 });
-    buildPianoRoll();
-    renderVisualizer();
-    renderArrangementView();
+    buildPianoRoll(); renderVisualizer(); renderArrangementView();
   };
 }
 
-/* ===== Visualizer (piano roll/wave) ===== */
+/* =========================================================================
+   Visualizer (piano-roll overview) - syncs playhead
+   ========================================================================= */
 function renderVisualizer() {
   const canvas = document.getElementById('vizCanvas');
   const parent = canvas.parentElement;
   const w = parent.clientWidth;
   const h = parent.clientHeight;
-  canvas.width = Math.max(300, Math.floor(w * (window.devicePixelRatio || 1)));
-  canvas.height = Math.max(150, Math.floor(h * (window.devicePixelRatio || 1)));
+  const dpr = window.devicePixelRatio || 1;
+
+  canvas.width = Math.max(300, Math.floor(w * dpr));
+  canvas.height = Math.max(150, Math.floor(h * dpr));
   canvas.style.width = w + 'px';
   canvas.style.height = h + 'px';
+
   const ctx = canvas.getContext('2d');
-  ctx.scale(window.devicePixelRatio || 1, window.devicePixelRatio || 1);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
   ctx.fillStyle = '#06060a';
   ctx.fillRect(0, 0, w, h);
@@ -591,19 +621,19 @@ function renderVisualizer() {
   const totalTicks = currentBarCount * 16;
   const scaleX = w / totalTicks;
 
-  // Render Melody
+  // melody
   ctx.fillStyle = '#00d9ff';
   songData.melody.forEach(n => {
-    let x = n.startTick * scaleX;
-    let wRect = n.durationTicks * scaleX;
-    let y = h - ((n.note - 36) * (h / 48));
-    ctx.fillRect(x, y, Math.max(wRect - 1, 2), 6);
+    const x = n.startTick * scaleX;
+    const wRect = Math.max(2, n.durationTicks * scaleX);
+    const y = h - ((n.note - 36) * (h / 48));
+    ctx.fillRect(x, y, wRect-1, 6);
   });
 
-  // Playhead marker line
+  // playhead
   if (isPlaying) {
-    let playheadX = currentTick * scaleX;
-    ctx.strokeStyle = '#ffffff';
+    const playheadX = currentTick * scaleX;
+    ctx.strokeStyle = '#fff';
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(playheadX, 0);
@@ -612,18 +642,33 @@ function renderVisualizer() {
   }
 }
 
-/* ===== Arrangement View ===== */
+/* =========================================================================
+   Arrangement view - textual summary
+   ========================================================================= */
 function renderArrangementView() {
   const view = document.getElementById('arrangementView');
   view.innerHTML = `
     <div><strong>Total Structure:</strong> ${currentBarCount} Bars</div>
     <div><strong>Melody Events:</strong> ${songData.melody.length} notes</div>
     <div><strong>Bass Events:</strong> ${songData.bass.length} notes</div>
+    <div><strong>Drum Steps On:</strong> ${seqGridState.flat().filter(Boolean).length}</div>
     <div><strong>Timing Grid:</strong> 1/16 Quantized Grid</div>
   `;
 }
 
-/* ===== MIDI Parsing (improved) ===== */
+/* =========================================================================
+   MIDI parsing - improved helper
+   - handles variable-length quantities (VLQ)
+   - handles running status
+   - reads header division and converts MIDI ticks -> sequencer 1/16 ticks
+   - accumulates note-on / note-off durations by channel & pitch
+   - extracts tempo meta events (for export fidelity)
+   ========================================================================= */
+
+/**
+ * Reads a variable-length quantity from DataView, updating offsetObj.offset.
+ * Returns integer value.
+ */
 function readVarLen(dataView, offsetObj) {
   let value = 0;
   let b;
@@ -634,89 +679,174 @@ function readVarLen(dataView, offsetObj) {
   return value;
 }
 
+/**
+ * parseMidiBinary(buffer, filename)
+ * - Reads the MIDI file bytes and populates songData.melody (basic)
+ * - This parser aims to be robust for common files; it is not a complete MIDI
+ *   implementation but includes handling for running status and variable-length fields.
+ */
 function parseMidiBinary(buffer, filename) {
   const data = new DataView(buffer);
-  if (data.getUint32(0) !== 0x4D546864) { // "MThd"
-    alert("Invalid MIDI file header");
+  if (data.byteLength < 14 || data.getUint32(0) !== 0x4D546864) { // "MThd"
+    alert('Invalid MIDI header');
     return;
   }
+
+  // Header fields: format (2), ntrks (2), division (2) at offsets 8,10,12
   const format = data.getUint16(8);
   const numTracks = data.getUint16(10);
-  const division = data.getUint16(12);
-  let offset = 14;
+  const division = data.getUint16(12); // ticks per quarter note
+  logDebug('MIDI header:', { format, numTracks, division });
 
+  // basic mapping: convert MIDI ticks to 1/16 ticks: ticksPer16th = division / 4
+  const ticksPer16th = Math.max(1, Math.round(division / 4));
+
+  // We'll try to reconstruct note durations by tracking note-on notes by channel/pitch
   songData.melody = [];
   songData.chords = [];
   songData.bass = [];
 
-  const ticksPer16th = Math.max(1, Math.round(division / 4));
-
-  for (let t = 0; t < numTracks && offset < data.byteLength; t++) {
+  let offset = 14;
+  for (let t=0; t<numTracks && offset < data.byteLength; t++) {
     const chunkId = data.getUint32(offset); offset += 4;
     const chunkLen = data.getUint32(offset); offset += 4;
     if (chunkId !== 0x4D54726B) { // "MTrk"
+      // skip unknown chunk
       offset += chunkLen;
       continue;
     }
+
     const trackEnd = offset + chunkLen;
     let tick = 0;
     let lastStatus = null;
-    const offsetObj = { offset };
+    // active notes tracker: { channel: { pitch: noteOnTick } } used to compute durations
+    const activeNotes = {};
 
-    while (offsetObj.offset < trackEnd) {
-      const delta = readVarLen(data, offsetObj);
+    while (offset < trackEnd) {
+      // delta-time (VLQ)
+      let delta = 0;
+      // readVarLen needs an object to update offset by-reference
+      const offsetObj = { offset };
+      delta = readVarLen(data, offsetObj);
+      offset = offsetObj.offset;
       tick += delta;
-      let status = data.getUint8(offsetObj.offset++);
+
+      let status = data.getUint8(offset++);
+
+      // running status: if top bit not set then this byte is actually data for lastStatus
       if (!(status & 0x80)) {
-        offsetObj.offset--;
-        if (lastStatus === null) break;
+        // step back and treat status as lastStatus
+        offset--;
+        if (lastStatus === null) {
+          // malformed; give up on this track
+          logDebug('running status without previous status; abandoning track parse');
+          break;
+        }
         status = lastStatus;
       } else {
         lastStatus = status;
       }
 
-      const eventType = status & 0xF0;
-
       if (status === 0xFF) {
-        const metaType = data.getUint8(offsetObj.offset++);
-        const metaLen = readVarLen(data, offsetObj);
+        // Meta event
+        const metaType = data.getUint8(offset++);
+        const metaLenObj = { offset };
+        const metaLen = readVarLen(data, metaLenObj);
+        offset = metaLenObj.offset;
+        // read meta payload: for tempo (0x51) we may want to note it
         if (metaType === 0x51 && metaLen === 3) {
-          // tempo change (ignored for now)
+          const tempo = (data.getUint8(offset) << 16) | (data.getUint8(offset+1) << 8) | data.getUint8(offset+2);
+          // tempo is microseconds per quarter note (us/qn)
+          logDebug('tempo meta found:', tempo);
+          // store / use if you want tempo map support
         }
-        offsetObj.offset += metaLen;
+        offset += metaLen;
+        continue;
       } else if (status === 0xF0 || status === 0xF7) {
-        const syxLen = readVarLen(data, offsetObj);
-        offsetObj.offset += syxLen;
-      } else if (eventType === 0x90 || eventType === 0x80) {
-        const note = data.getUint8(offsetObj.offset++);
-        const vel = data.getUint8(offsetObj.offset++);
-        if (eventType === 0x90 && vel > 0) {
-          const startTick = Math.round(tick / ticksPer16th);
-          songData.melody.push({ note, startTick, durationTicks: 1, velocity: vel });
+        // SysEx: read length (VLQ) and skip
+        const syxLenObj = { offset };
+        const syxLen = readVarLen(data, syxLenObj);
+        offset = syxLenObj.offset + syxLen;
+        continue;
+      }
+
+      // Channel message
+      const eventType = status & 0xF0;
+      const channel = status & 0x0F;
+
+      if (eventType === 0x90) { // Note On
+        const pitch = data.getUint8(offset++);
+        const vel = data.getUint8(offset++);
+        if (vel === 0) {
+          // technically Note On with vel 0 is Note Off
+          // process as note-off below
+          // handle as fall-through to note-off handling (we'll mark note end)
+          if (activeNotes[channel] && activeNotes[channel][pitch] !== undefined) {
+            const startTick = activeNotes[channel][pitch];
+            const durationTicks = Math.max(1, Math.round((tick - startTick) / ticksPer16th));
+            songData.melody.push({ note: pitch, startTick: Math.round(startTick / ticksPer16th), durationTicks, velocity: 90 });
+            delete activeNotes[channel][pitch];
+          }
+        } else {
+          // record active note start in raw MIDI ticks; we'll compute duration at note-off
+          if (!activeNotes[channel]) activeNotes[channel] = {};
+          activeNotes[channel][pitch] = tick;
+        }
+      } else if (eventType === 0x80) { // Note Off
+        const pitch = data.getUint8(offset++);
+        const vel = data.getUint8(offset++);
+        if (activeNotes[channel] && activeNotes[channel][pitch] !== undefined) {
+          const startTick = activeNotes[channel][pitch];
+          const durationTicks = Math.max(1, Math.round((tick - startTick) / ticksPer16th));
+          songData.melody.push({ note: pitch, startTick: Math.round(startTick / ticksPer16th), durationTicks, velocity: 90 });
+          delete activeNotes[channel][pitch];
         }
       } else {
+        // Other channel messages: determine data bytes and skip them
+        // Program Change (0xC0) and Channel Pressure (0xD0) have 1 data byte
         if (eventType === 0xC0 || eventType === 0xD0) {
-          offsetObj.offset += 1;
+          offset += 1;
         } else {
-          offsetObj.offset += 2;
+          offset += 2;
         }
       }
-    }
+    } // track events loop
+
+    // move to next chunk
     offset = trackEnd;
+  } // tracks loop
+
+  // As fallback: if all detected durations are 1 tick, expand to typical musical durations
+  if (songData.melody.length === 0) {
+    // no melody data detected; we may try to fallback to other heuristics (not implemented here)
+    logDebug('No melody extracted from MIDI (maybe format uses program-only tracks).');
   }
+
+  // convert any raw melody durations to 1/16-grid if needed (already done above)
   renderVisualizer();
   buildPianoRoll();
   renderArrangementView();
 }
 
-/* ===== Minimal MIDI Exporter (single- and multi-track) ===== */
-function writeUint32BE(arr, value) {
-  arr.push((value >> 24) & 0xFF, (value >> 16) & 0xFF, (value >> 8) & 0xFF, value & 0xFF);
+/* =========================================================================
+   MIDI exporter (robust-ish)
+   - Utilities to build a synthetic MIDI file
+   - Supports format 1 (multiple tracks): melody, bass, chords, drums
+   - Writes VLQs and meta events (tempo, end-of-track)
+   - This is not a full feature MIDI library, but meets typical export needs
+   ========================================================================= */
+function writeUint32BEInto(arr, value) {
+  arr.push((value>>24)&0xFF, (value>>16)&0xFF, (value>>8)&0xFF, value&0xFF);
 }
-function writeUint16BE(arr, value) {
-  arr.push((value >> 8) & 0xFF, value & 0xFF);
+function writeUint16BEInto(arr, value) {
+  arr.push((value>>8)&0xFF, value&0xFF);
 }
-function writeVarLenBytes(arr, value) {
+/**
+ * writeVarLen(arr, value)
+ * Encodes value as MIDI variable length and appends to arr
+ */
+function writeVarLenInto(arr, value) {
+  // produce bytes into a temporary array, then append in correct order
   let buffer = value & 0x7F;
   value >>= 7;
   while (value > 0) {
@@ -724,6 +854,7 @@ function writeVarLenBytes(arr, value) {
     buffer |= ((value & 0x7F) | 0x80);
     value >>= 7;
   }
+  // write bytes from last to first
   while (true) {
     arr.push(buffer & 0xFF);
     if (buffer & 0x80) buffer >>= 8;
@@ -731,110 +862,412 @@ function writeVarLenBytes(arr, value) {
   }
 }
 
-function exportSingleMIDI() {
-  // simple format 0 track containing melody events
-  const division = 96;
-  const header = [];
-  header.push(0x4d,0x54,0x68,0x64);
-  writeUint32BE(header, 6);
-  writeUint16BE(header, 0); // format 0
-  writeUint16BE(header, 1); // one track for format 0
-  writeUint16BE(header, division);
+/**
+ * Build a single track chunk bytes from events list
+ * events: array of { startTick (in PPQ), note, vel, durationTicks (in PPQ) }
+ * division: ticks per quarter note
+ */
+function buildTrackChunk(events, division) {
+  // sort events by start
+  const trackData = [];
+  if (!events || events.length === 0) {
+    // empty track -> just end-of-track meta
+    writeVarLenInto(trackData, 0);
+    trackData.push(0xFF, 0x2F, 0x00);
+    return trackData;
+  }
 
-  // build track events
-  const track = [];
-  // tempo meta (120bpm)
-  track.push(0x00, 0xFF, 0x51, 0x03, 0x07, 0xA1, 0x20);
+  // tempo meta at very start: default to 500000 us/qn (120bpm)
+  trackData.push(0x00, 0xFF, 0x51, 0x03, 0x07, 0xA1, 0x20);
 
-  const notes = songData.melody.map(n => ({ note:n.note, vel:n.velocity, start: n.startTick * (division/4), duration: Math.max(division/16, Math.round((n.durationTicks/4) * division)) }));
-  notes.sort((a,b) => a.start - b.start);
+  const notes = events.map(e => {
+    return {
+      note: e.note,
+      vel: e.vel || e.velocity || 100,
+      start: e.startTick,
+      duration: Math.max(1, e.durationTicks || Math.round(division/16))
+    };
+  });
+  notes.sort((a,b)=>a.start - b.start);
+
   let lastTick = 0;
   notes.forEach(n => {
     const deltaOn = n.start - lastTick;
-    writeVarLenBytes(track, deltaOn);
-    track.push(0x90, n.note, n.vel);
-    writeVarLenBytes(track, n.duration);
-    track.push(0x80, n.note, 0);
+    writeVarLenInto(trackData, deltaOn);
+    // Note ON on channel 0
+    trackData.push(0x90, n.note, n.vel);
+    // Note OFF after duration
+    writeVarLenInto(trackData, n.duration);
+    trackData.push(0x80, n.note, 0x00);
     lastTick = n.start + n.duration;
   });
 
-  writeVarLenBytes(track, 0);
-  track.push(0xFF, 0x2F, 0x00);
-
-  const trackHeader = [0x4d,0x54,0x72,0x6b];
-  writeUint32BE(trackHeader, track.length);
-  const midiArray = new Uint8Array([...header, ...trackHeader, ...track]);
-  const blob = new Blob([midiArray], { type: 'audio/midi' });
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(blob);
-  link.download = 'MIDI-Forge-Composition.mid';
-  link.click();
+  // end of track
+  writeVarLenInto(trackData, 0);
+  trackData.push(0xFF, 0x2F, 0x00);
+  return trackData;
 }
 
-function exportMultiMIDI() {
-  // format 1: build separate tracks for melody, bass, chords, drums
-  const division = 96;
-  const tracks = [];
+/**
+ * exportMultiTrackMIDI
+ * - Builds a format 1 MIDI with multiple tracks and prompts download
+ */
+function exportMultiTrackMIDI() {
+  const division = 96; // ticks per quarter note in file
+  const header = [];
+  // MThd
+  header.push(0x4D,0x54,0x68,0x64);
+  writeUint32BEInto(header, 6);
+  writeUint16BEInto(header, 1); // format 1
+  // We'll create one track per instrument group (melody, bass, chords, drums)
+  const tracksToWrite = [];
 
-  function buildTrackFromEvents(events) {
-    const tr = [];
-    tr.push(0x00, 0xFF, 0x51, 0x03, 0x07, 0xA1, 0x20);
-    const notes = events.map(n => ({ note:n.note, vel:n.velocity || 100, start: n.startTick * (division/4), duration: Math.max(division/16, Math.round((n.durationTicks/4) * division)) }));
-    notes.sort((a,b) => a.start - b.start);
-    let lastTick = 0;
-    notes.forEach(n => {
-      const deltaOn = n.start - lastTick;
-      writeVarLenBytes(tr, deltaOn);
-      tr.push(0x90, n.note, n.vel);
-      writeVarLenBytes(tr, n.duration);
-      tr.push(0x80, n.note, 0);
-      lastTick = n.start + n.duration;
-    });
-    writeVarLenBytes(tr, 0);
-    tr.push(0xFF, 0x2F, 0x00);
-    return tr;
-  }
+  // melody track: convert sequencer startTick into PPQ ticks (startTick * division / 4)
+  const melodyEvents = (songData.melody || []).map(n => ({
+    startTick: Math.round(n.startTick * (division/4)),
+    note: n.note,
+    vel: n.velocity || 100,
+    durationTicks: Math.round((n.durationTicks || 2) * (division/4))
+  }));
+  tracksToWrite.push(melodyEvents);
 
-  tracks.push(buildTrackFromEvents(songData.melody || []));
-  tracks.push(buildTrackFromEvents(songData.bass || []));
-  tracks.push(buildTrackFromEvents(songData.chords || []));
-  // drums: map grid into events
+  // bass
+  const bassEvents = (songData.bass || []).map(n => ({
+    startTick: Math.round(n.startTick * (division/4)),
+    note: n.note,
+    vel: n.velocity || 100,
+    durationTicks: Math.round((n.durationTicks || 4) * (division/4))
+  }));
+  tracksToWrite.push(bassEvents);
+
+  // chords
+  const chordEvents = (songData.chords || []).map(n => ({
+    startTick: Math.round(n.startTick * (division/4)),
+    note: n.note,
+    vel: n.velocity || 100,
+    durationTicks: Math.round((n.durationTicks || 8) * (division/4))
+  }));
+  tracksToWrite.push(chordEvents);
+
+  // drums: convert seqGridState into events
   const drumEvents = [];
-  for (let r = 0; r < seqGridState.length; r++) {
-    for (let c = 0; c < seqGridState[r].length; c++) {
+  for (let r=0; r<seqGridState.length; r++) {
+    for (let c=0; c<seqGridState[r].length; c++) {
       if (seqGridState[r][c]) {
-        drumEvents.push({ note: 36 + r, startTick: c, durationTicks: 1, velocity: 100 });
+        // map drum row to MIDI notes (36..43 typical)
+        const note = 36 + r;
+        drumEvents.push({ startTick: Math.round(c * (division/4)), note, vel: 100, durationTicks: Math.round(division/16) });
       }
     }
   }
-  tracks.push(buildTrackFromEvents(drumEvents));
+  tracksToWrite.push(drumEvents);
 
-  // header
-  const header = [];
-  header.push(0x4d,0x54,0x68,0x64');
-  writeUint32BE(header, 6);
-  writeUint16BE(header, 1); // format 1
-  writeUint16BE(header, tracks.length);
-  writeUint16BE(header, division);
+  // number of tracks
+  writeUint16BEInto(header, tracksToWrite.length);
+  writeUint16BEInto(header, division);
 
-  // combine
+  // combine header
   const out = [...header];
-  tracks.forEach(tr => {
-    const trackHeader = [0x4d,0x54,0x72,0x6b];
-    writeUint32BE(trackHeader, tr.length);
-    out.push(...trackHeader);
-    out.push(...tr);
+
+  // build each track and attach
+  tracksToWrite.forEach(trackEvents => {
+    const chunk = buildTrackChunk(trackEvents, division);
+    const mtrk = [0x4D,0x54,0x72,0x6B];
+    writeUint32BEInto(mtrk, chunk.length);
+    out.push(...mtrk);
+    out.push(...chunk);
   });
 
-  const midiArray = new Uint8Array(out);
-  const blob = new Blob([midiArray], { type: 'audio/midi' });
+  const blob = new Blob([new Uint8Array(out)], { type: 'audio/midi' });
   const link = document.createElement('a');
   link.href = URL.createObjectURL(blob);
   link.download = 'MIDI-Forge-Multitrack.mid';
   link.click();
 }
 
-/* ===== Composition Generator (uses scales) ===== */
+/* =========================================================================
+   File input handling
+   - MIDI files: parse
+   - WAV/audio/video: decode/store
+   ========================================================================= */
+document.getElementById('midiDrop').addEventListener('click', () => document.getElementById('midiInput').click());
+document.getElementById('midiInput').addEventListener('change', (e) => {
+  const files = e.target.files;
+  if (!files || files.length === 0) return;
+  const list = document.getElementById('midiFileList');
+  list.innerHTML = '';
+  Array.from(files).forEach(file => {
+    const reader = new FileReader();
+    reader.onload = function(evt) {
+      parseMidiBinary(evt.target.result, file.name);
+    };
+    reader.readAsArrayBuffer(file);
+    list.innerHTML += `<div>✓ Loaded: ${file.name}</div>`;
+  });
+});
+
+/* WAV / audio / video input:
+   - Accept audio/* and video/*
+   - For audio: decode into AudioBuffer and store in songData.sample
+   - For video: attach MediaElement to the DOM and route to audio context for playback
+*/
+document.getElementById('wavDrop').addEventListener('click', ()=>document.getElementById('wavInput').click());
+document.getElementById('wavInput').addEventListener('change', async (e) => {
+  if (!e.target.files || e.target.files.length === 0) return;
+  const f = e.target.files[0];
+  document.getElementById('wavFileName').innerText = `✓ Loaded: ${f.name}`;
+
+  const ctx = getAudioContext();
+  const arrBuffer = await f.arrayBuffer();
+  if (f.type.startsWith('audio/')) {
+    try {
+      const audioBuf = await ctx.decodeAudioData(arrBuffer);
+      songData.sample = audioBuf;
+      logDebug('Audio sample decoded, duration:', audioBuf.duration);
+      // TODO: show waveform, allow trimming and mapping to tracks
+    } catch (err) {
+      console.error('decodeAudioData failed:', err);
+      alert('Unable to decode audio file.');
+    }
+  } else if (f.type.startsWith('video/')) {
+    const url = URL.createObjectURL(f);
+    const video = document.createElement('video');
+    video.src = url;
+    video.controls = true;
+    video.style.maxWidth = '100%';
+    document.getElementById('wavFileName').appendChild(document.createElement('br'));
+    document.getElementById('wavFileName').appendChild(video);
+
+    // Route video audio into audio context for playback (no sample extraction)
+    const srcNode = ctx.createMediaElementSource(video);
+    srcNode.connect(ctx.destination);
+  } else {
+    alert('Unsupported file type; please load audio or video.');
+  }
+});
+
+/* =========================================================================
+   Tabs
+   ========================================================================= */
+document.querySelectorAll('.tab-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(c=>c.classList.add('hidden'));
+    btn.classList.add('active');
+    document.getElementById('tab-' + btn.dataset.tab).classList.remove('hidden');
+    if (btn.dataset.tab === 'visualizer') renderVisualizer();
+  });
+});
+
+/* =========================================================================
+   Sequencer controls
+   ========================================================================= */
+document.getElementById('seqClear').addEventListener('click', ()=>{
+  seqGridState = Array(8).fill(0).map(()=>Array(16).fill(false));
+  buildSequencerUI();
+});
+document.getElementById('seqRandom').addEventListener('click', ()=>{
+  seqGridState = seqGridState.map(r => r.map(()=>Math.random()>0.72));
+  buildSequencerUI();
+});
+
+/* arrangement length buttons */
+document.querySelectorAll('.length-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=> {
+    document.querySelectorAll('.length-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    currentBarCount = Number(btn.dataset.bars) || 16;
+    renderVisualizer();
+    buildPianoRoll();
+    renderArrangementView();
+  });
+});
+
+/* generate, export */
+document.getElementById('generateBtn').addEventListener('click', generateAndRender);
+document.getElementById('exportSingle').addEventListener('click', ()=> {
+  // single-track export (format 0) using the helper above
+  // For parity with older UX we keep it (calls multi-track if desired)
+  // We'll map melody only to single track
+  exportSingleMIDI();
+});
+document.getElementById('exportMulti').addEventListener('click', exportMultiTrackMIDI);
+
+/* =========================================================================
+   Transport (play / stop) with robust handling:
+   - Ensures audioCtx resumed on user gesture (important for mobile)
+   - Clears existing timers before starting
+   - Uses setInterval to walk 1/16 ticks; note scheduling is immediate synth calls
+   - BPM changes restart transport so tempo updates instantly
+   ========================================================================= */
+function stopTransport() {
+  isPlaying = false;
+  if (playbackTimer) { clearInterval(playbackTimer); playbackTimer = null; }
+  currentTick = 0;
+  document.getElementById('playBtn').innerText = '▶ Play';
+  document.getElementById('curBar').innerText = '1';
+  document.getElementById('curBeat').innerText = '1';
+  renderVisualizer();
+}
+
+/* Play handler: toggles playback */
+document.getElementById('playBtn').addEventListener('click', async ()=>{
+  const ctx = getAudioContext();
+  if (ctx.state === 'suspended') await ctx.resume();
+
+  // If there is a running timer, stop
+  if (playbackTimer) {
+    stopTransport();
+    return;
+  }
+
+  isPlaying = true;
+  document.getElementById('playBtn').innerText = '⏸ Pause';
+
+  // interval for a 1/16th note (quarter note / 4)
+  const tickIntervalMs = (60 / currentBpm / 4) * 1000;
+  playbackTimer = setInterval(()=>{
+    currentTick = (currentTick + 1) % (currentBarCount * 16);
+
+    const step16 = currentTick % 16;
+    document.getElementById('curBar').innerText = Math.floor(currentTick / 16) + 1;
+    document.getElementById('curBeat').innerText = Math.floor(step16 / 4) + 1;
+
+    // Drums: trigger all rows with active steps
+    for (let r=0; r<seqGridState.length; r++) {
+      if (seqGridState[r][step16]) playDrumSound(r);
+    }
+
+    // Melody: find notes that start on this tick
+    songData.melody.filter(n => n.startTick === currentTick).forEach(n => {
+      // duration arg in seconds: convert ticks->seconds
+      const noteSec = (n.durationTicks / 4) * (60 / currentBpm);
+      playSynthNote(document.getElementById('melodyInst').value, n.note, noteSec, n.velocity, 'melody');
+    });
+
+    // Arpeggiator basic behavior
+    if (document.getElementById('arpEnable').checked) {
+      const arpRate = Number(document.getElementById('arpRate').value) || 8;
+      // simplistic mapping: every (16/arpRate) ticks trigger a short arp note (if chords exist)
+      const step = Math.max(1, Math.round(16 / (arpRate / 4)));
+      if (currentTick % step === 0 && songData.chords.length) {
+        const ch = songData.chords[Math.floor(Math.random() * songData.chords.length)];
+        playSynthNote(document.getElementById('melodyInst').value, ch.note, 0.12, ch.velocity || 100, 'melody');
+      }
+    }
+
+    renderVisualizer();
+  }, tickIntervalMs);
+});
+
+/* Stop button */
+document.getElementById('stopBtn').addEventListener('click', stopTransport);
+
+/* BPM change handler */
+document.getElementById('bpmInput').addEventListener('change', (e)=>{
+  const v = Number(e.target.value) || 120;
+  currentBpm = clamp(v, 40, 240);
+  // restart transport to apply new tempo if playing (safe approach)
+  if (playbackTimer) {
+    clearInterval(playbackTimer);
+    playbackTimer = null;
+    document.getElementById('playBtn').click();
+    document.getElementById('playBtn').click();
+  }
+});
+
+/* =========================================================================
+   Export single track midi helper (legacy / simple)
+   - For users who want just a single file of melody
+   ========================================================================= */
+function exportSingleMIDI() {
+  // For convenience build a simple format 0 MIDI with melody track only
+  const division = 96;
+  const header = [];
+  header.push(0x4D, 0x54, 0x68, 0x64); // "MThd"
+  writeUint32BEInto(header, 6);
+  writeUint16BEInto(header, 0); // format 0
+  writeUint16BEInto(header, 1); // one track
+  writeUint16BEInto(header, division);
+
+  // track data
+  const track = [];
+  // tempo meta (120bpm)
+  track.push(0x00, 0xFF, 0x51, 0x03, 0x07, 0xA1, 0x20);
+
+  const notes = (songData.melody || []).map(n => ({
+    note: n.note,
+    vel: n.velocity || 100,
+    start: Math.round(n.startTick * (division / 4)),
+    duration: Math.max(1, Math.round((n.durationTicks || 2) * (division / 4)))
+  }));
+  notes.sort((a,b)=>a.start-b.start);
+
+  let lastTick = 0;
+  notes.forEach(n => {
+    const deltaOn = n.start - lastTick;
+    writeVarLenInto(track, deltaOn);
+    track.push(0x90, n.note, n.vel);
+    writeVarLenInto(track, n.duration);
+    track.push(0x80, n.note, 0);
+    lastTick = n.start + n.duration;
+  });
+
+  // end track
+  writeVarLenInto(track, 0);
+  track.push(0xFF, 0x2F, 0x00);
+
+  const trackHeader = [0x4D,0x54,0x72,0x6B];
+  writeUint32BEInto(trackHeader, track.length);
+  const out = [...header, ...trackHeader, ...track];
+
+  const blob = new Blob([new Uint8Array(out)], { type: 'audio/midi' });
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = 'MIDI-Forge-Composition.mid';
+  link.click();
+}
+
+/* =========================================================================
+   Misc UI wiring, toggles, presets and touch handling
+   ========================================================================= */
+document.getElementById('toggleLeft').addEventListener('click', ()=>document.getElementById('leftPanel').classList.toggle('open'));
+document.getElementById('toggleRight').addEventListener('click', ()=>document.getElementById('rightPanel').classList.toggle('open'));
+
+document.getElementById('presetAmbient').addEventListener('click', ()=>{
+  document.getElementById('bpmInput').value = 60; currentBpm = 60;
+  document.getElementById('melodyInst').value = 'synthPad';
+  document.getElementById('attack').value = 40; document.getElementById('decay').value = 300;
+  document.getElementById('sustain').value = 80; document.getElementById('release').value = 800;
+  document.getElementById('cutoff').value = 1200;
+  generateAndRender();
+});
+document.getElementById('presetIndie').addEventListener('click', ()=>{
+  document.getElementById('bpmInput').value = 110; currentBpm = 110;
+  document.getElementById('melodyInst').value = 'epiano';
+  document.getElementById('attack').value = 8; document.getElementById('decay').value = 100;
+  document.getElementById('sustain').value = 70; document.getElementById('release').value = 200;
+  document.getElementById('cutoff').value = 2200;
+  generateAndRender();
+});
+
+/* Prevent double-tap zoom and pinch zoom on iOS Safari (helps with iPad UX) */
+let lastTouch = 0;
+document.addEventListener('touchend', function(e){
+  const now = Date.now();
+  if (now - lastTouch <= 300) e.preventDefault();
+  lastTouch = now;
+}, { passive: false });
+
+document.addEventListener('touchstart', function(e){
+  if (e.touches && e.touches.length > 1) e.preventDefault();
+}, { passive: false });
+
+/* =========================================================================
+   Composition generator
+   - Uses scale selection to produce more coherent melodies (less random)
+   - Keeps motifs / roots to produce repeating themes
+   ========================================================================= */
 const SCALES = {
   major: [0,2,4,5,7,9,11],
   minor: [0,2,3,5,7,8,10],
@@ -852,12 +1285,12 @@ function generateAndRender() {
   songData.chords = [];
   songData.bass = [];
 
-  const baseNote = 60; // C4 reference
+  const baseNote = 60; // C4 as a reference point; could be transposed by 'keySelect' in future
   const scale = SCALES[scaleName] || SCALES.major;
 
-  for (let bar = 0; bar < bars; bar++) {
+  for (let bar=0; bar<bars; bar++) {
     const motifRoot = Math.floor(Math.random() * scale.length);
-    for (let step = 0; step < 4; step++) {
+    for (let step=0; step<4; step++) {
       const tick = (bar * 16) + (step * 4);
       const r = Math.random();
       let degree;
@@ -884,211 +1317,44 @@ function generateAndRender() {
       }
     }
   }
+
   renderVisualizer();
   renderArrangementView();
   buildPianoRoll();
 }
 
-/* ===== File handling ===== */
-document.getElementById('midiDrop').addEventListener('click', () => document.getElementById('midiInput').click());
-document.getElementById('midiInput').addEventListener('change', (e) => {
-  const files = e.target.files;
-  if (!files.length) return;
-  const list = document.getElementById('midiFileList');
-  list.innerHTML = '';
-  Array.from(files).forEach(file => {
-    const reader = new FileReader();
-    reader.onload = function(evt) {
-      parseMidiBinary(evt.target.result, file.name);
-    };
-    reader.readAsArrayBuffer(file);
-    list.innerHTML += `<div>✓ Loaded: ${file.name}</div>`;
-  });
-});
-
-document.getElementById('wavDrop').addEventListener('click', () => document.getElementById('wavInput').click());
-document.getElementById('wavInput').addEventListener('change', async (e) => {
-  if (!e.target.files.length) return;
-  const f = e.target.files[0];
-  document.getElementById('wavFileName').innerText = `✓ Loaded: ${f.name}`;
-
-  const ctx = getAudioContext();
-  const arrayBuffer = await f.arrayBuffer();
-  if (f.type.startsWith('audio/')) {
-    try {
-      const audioBuffer = await ctx.decodeAudioData(arrayBuffer);
-      songData.sample = audioBuffer;
-      // TODO: show waveform and trimming UI
-    } catch (err) {
-      console.warn('decodeAudioData failed', err);
-      alert('Unable to decode audio file.');
-    }
-  } else if (f.type.startsWith('video/')) {
-    const url = URL.createObjectURL(f);
-    const video = document.createElement('video');
-    video.src = url;
-    video.controls = true;
-    video.style.maxWidth = '100%';
-    document.getElementById('wavFileName').appendChild(document.createElement('br'));
-    document.getElementById('wavFileName').appendChild(video);
-    const srcNode = ctx.createMediaElementSource(video);
-    srcNode.connect(ctx.destination);
-  } else {
-    alert('Unsupported file type. Please provide an audio or video file.');
-  }
-});
-
-/* ===== Tab Navigation ===== */
-document.querySelectorAll('.tab-btn').forEach(btn => {
-  btn.addEventListener('click', () => {
-    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-    document.querySelectorAll('.tab-content').forEach(c => c.classList.add('hidden'));
-    btn.classList.add('active');
-    document.getElementById(`tab-${btn.dataset.tab}`).classList.remove('hidden');
-    if (btn.dataset.tab === 'visualizer') renderVisualizer();
-  });
-});
-
-/* ===== Sequencer Controls ===== */
-document.getElementById('seqClear').addEventListener('click', () => {
-  seqGridState = Array(8).fill(0).map(() => Array(16).fill(false));
-  buildSequencerUI();
-});
-
-document.getElementById('seqRandom').addEventListener('click', () => {
-  seqGridState = seqGridState.map(row => row.map(() => Math.random() > 0.7));
-  buildSequencerUI();
-});
-
-document.getElementById('generateBtn').addEventListener('click', generateAndRender);
-document.getElementById('exportSingle').addEventListener('click', exportSingleMIDI);
-document.getElementById('exportMulti').addEventListener('click', exportMultiMIDI);
-
-/* ===== Transport ===== */
-function stopTransport() {
-  isPlaying = false;
-  if (playbackTimer) { clearInterval(playbackTimer); playbackTimer = null; }
-  currentTick = 0;
-  document.getElementById('playBtn').innerText = '▶ Play';
-  document.getElementById('curBar').innerText = '1';
-  document.getElementById('curBeat').innerText = '1';
-  renderVisualizer();
-}
-
-document.getElementById('playBtn').addEventListener('click', async () => {
-  const ctx = getAudioContext();
-  if (ctx.state === 'suspended') await ctx.resume();
-
-  if (playbackTimer) {
-    stopTransport();
-    return;
-  }
-
-  isPlaying = true;
-  document.getElementById('playBtn').innerText = '⏸ Pause';
-
-  const tickIntervalMs = (60 / currentBpm / 4) * 1000;
-  playbackTimer = setInterval(() => {
-    currentTick = (currentTick + 1) % (currentBarCount * 16);
-
-    let step16 = currentTick % 16;
-    document.getElementById('curBar').innerText = Math.floor(currentTick / 16) + 1;
-    document.getElementById('curBeat').innerText = Math.floor(step16 / 4) + 1;
-
-    // Drums
-    for (let r = 0; r < 8; r++) {
-      if (seqGridState[r][step16]) playDrumSound(r);
-    }
-
-    // Melody notes matched on startTick
-    const secondsPer16th = (60 / currentBpm) / 4;
-    songData.melody.filter(n => n.startTick === currentTick).forEach(n => {
-      playSynthNote(document.getElementById('melodyInst').value, n.note, (n.durationTicks/4) * (60/currentBpm), n.velocity, 'melody');
-    });
-
-    // Arpeggiator (if enabled)
-    if (document.getElementById('arpEnable').checked) {
-      const arpRate = Number(document.getElementById('arpRate').value) || 8;
-      // very simple arp: play first note of melodic chord every arp step
-      if (currentTick % (16 / (arpRate / 4)) === 0) {
-        if (songData.chords.length) {
-          const ch = songData.chords[Math.floor(Math.random()*songData.chords.length)];
-          playSynthNote(document.getElementById('melodyInst').value, ch.note, 0.12, ch.velocity, 'melody');
-        }
-      }
-    }
-
-    renderVisualizer();
-  }, tickIntervalMs);
-});
-
-document.getElementById('stopBtn').addEventListener('click', stopTransport);
-
-/* ===== BPM handler ===== */
-document.getElementById('bpmInput').addEventListener('change', (e) => {
-  const v = Number(e.target.value) || 120;
-  currentBpm = Math.min(240, Math.max(40, v));
-  if (playbackTimer) {
-    clearInterval(playbackTimer);
-    playbackTimer = null;
-    document.getElementById('playBtn').click();
-    document.getElementById('playBtn').click();
-  }
-});
-
-/* ===== Panel toggles ===== */
-document.getElementById('toggleLeft').addEventListener('click', () => {
-  document.getElementById('leftPanel').classList.toggle('open');
-});
-document.getElementById('toggleRight').addEventListener('click', () => {
-  document.getElementById('rightPanel').classList.toggle('open');
-});
-
-/* ===== Presets ===== */
-document.getElementById('presetAmbient').addEventListener('click', () => {
-  document.getElementById('bpmInput').value = 60; currentBpm = 60;
-  document.getElementById('melodyInst').value = 'synthPad';
-  document.getElementById('attack').value = 40;
-  document.getElementById('decay').value = 300;
-  document.getElementById('sustain').value = 80;
-  document.getElementById('release').value = 800;
-  document.getElementById('cutoff').value = 1200;
-  generateAndRender();
-});
-document.getElementById('presetIndie').addEventListener('click', () => {
-  document.getElementById('bpmInput').value = 110; currentBpm = 110;
-  document.getElementById('melodyInst').value = 'epiano';
-  document.getElementById('attack').value = 8;
-  document.getElementById('decay').value = 100;
-  document.getElementById('sustain').value = 70;
-  document.getElementById('release').value = 200;
-  document.getElementById('cutoff').value = 2200;
-  generateAndRender();
-});
-
-/* ===== UX: prevent double-tap zoom and pinch ===== */
-let lastTouch = 0;
-document.addEventListener('touchend', function (e) {
-  const now = Date.now();
-  if (now - lastTouch <= 300) {
-    e.preventDefault();
-  }
-  lastTouch = now;
-}, { passive: false });
-
-document.addEventListener('touchstart', function(e) {
-  if (e.touches && e.touches.length > 1) e.preventDefault();
-}, { passive: false });
-
-/* ===== Startup: build UI (no forced audioCtx creation) ===== */
-function initApp() {
+/* =========================================================================
+   App initialization
+   - Build UI, wire default handlers, optionally show start screen
+   ========================================================================= */
+function initApp(showStartScreen=false) {
+  // Build UI components
   buildSequencerUI();
   buildMixerUI();
   generateAndRender();
+
+  // Start screen: if user prefers to see a splash, show it
+  const startDiv = document.getElementById('startScreen');
+  if (showStartScreen) {
+    startDiv.classList.remove('hidden');
+    document.getElementById('startBtn').addEventListener('click', () => {
+      startDiv.classList.add('hidden');
+      // ensure audio context creation happens on user gesture if needed
+      getAudioContext();
+    });
+    document.getElementById('startSkip').addEventListener('click', () => {
+      startDiv.classList.add('hidden');
+    });
+  } else {
+    startDiv.classList.add('hidden');
+  }
 }
 
-window.addEventListener('load', initApp);
-window.addEventListener('resize', () => { renderVisualizer(); buildPianoRoll(); });
+/* Auto-init on load (no splash by default) */
+window.addEventListener('load', ()=>initApp(false));
+
+/* Redraw handlers */
+window.addEventListener('resize', ()=>{ renderVisualizer(); buildPianoRoll(); });
 
 </script>
 </body>
