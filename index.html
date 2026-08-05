@@ -216,6 +216,18 @@ canvas { display: block; touch-action: none; }
     </select>
   </div>
 
+  <!-- Octave -->
+  <div style="display:flex;align-items:center;gap:4px;white-space:nowrap;">
+    <span style="font-size:11px;color:#666;font-weight:600;">OCT</span>
+    <select id="octaveSelect" style="width:auto;min-width:50px;">
+      <option value="-2">-2</option>
+      <option value="-1">-1</option>
+      <option value="0" selected>0</option>
+      <option value="1">+1</option>
+      <option value="2">+2</option>
+    </select>
+  </div>
+
   <!-- BPM -->
   <div style="display:flex;align-items:center;gap:4px;white-space:nowrap;">
     <span style="font-size:11px;color:#666;font-weight:600;">BPM</span>
@@ -401,19 +413,20 @@ canvas { display: block; touch-action: none; }
       <div class="panel-title">🎹 Instruments</div>
       <div class="section-label">Melody</div>
       <select id="melodyInst" style="margin-bottom:10px;">
-        <optgroup label="Keys"><option value="piano">Acoustic Piano</option><option value="epiano">Electric Piano</option><option value="organ">Organ</option></optgroup>
-        <optgroup label="Synth"><option value="synthLead" selected>Synth Lead</option><option value="synthPad">Synth Pad</option><option value="synthPluck">Synth Pluck</option></optgroup>
-        <optgroup label="Other"><option value="guitar">Clean Guitar</option><option value="flute">Flute</option><option value="strings">Strings</option></optgroup>
+        <optgroup label="Keys"><option value="piano">Acoustic Piano</option><option value="epiano">Electric Piano</option><option value="organ">Organ</option><option value="clavinet">Clavinet</option><option value="harpsichord">Harpsichord</option><option value="musicBox">Music Box</option></optgroup>
+        <optgroup label="Synth"><option value="synthLead" selected>Synth Lead</option><option value="sawLead">Saw Lead</option><option value="synthPad">Synth Pad</option><option value="synthPluck">Synth Pluck</option><option value="fmBell">FM Bell</option></optgroup>
+        <optgroup label="Other"><option value="guitar">Clean Guitar</option><option value="flute">Flute</option><option value="strings">Strings</option><option value="marimba">Marimba</option><option value="trumpet">Trumpet</option><option value="saxophone">Saxophone</option></optgroup>
       </select>
       <div class="section-label">Chords</div>
       <select id="chordInst" style="margin-bottom:10px;">
-        <optgroup label="Keys"><option value="piano">Acoustic Piano</option><option value="epiano">Electric Piano</option><option value="organ">Organ</option></optgroup>
-        <optgroup label="Synth"><option value="synthLead">Synth Lead</option><option value="synthPad" selected>Synth Pad</option><option value="synthPluck">Synth Pluck</option></optgroup>
-        <optgroup label="Other"><option value="guitar">Clean Guitar</option><option value="strings">Strings</option></optgroup>
+        <optgroup label="Keys"><option value="piano">Acoustic Piano</option><option value="epiano">Electric Piano</option><option value="organ">Organ</option><option value="clavinet">Clavinet</option><option value="harpsichord">Harpsichord</option></optgroup>
+        <optgroup label="Synth"><option value="synthLead">Synth Lead</option><option value="synthPad" selected>Synth Pad</option><option value="synthPluck">Synth Pluck</option><option value="fmBell">FM Bell</option></optgroup>
+        <optgroup label="Other"><option value="guitar">Clean Guitar</option><option value="strings">Strings</option><option value="marimba">Marimba</option><option value="musicBox">Music Box</option></optgroup>
       </select>
       <div class="section-label">Bass</div>
       <select id="bassInst" style="margin-bottom:10px;">
         <optgroup label="Bass"><option value="subBass" selected>Sub Bass</option><option value="synthBass">Synth Bass</option><option value="acousticBass">Acoustic Bass</option></optgroup>
+        <optgroup label="Other"><option value="guitar">Guitar (low)</option><option value="sawLead">Saw Lead (low)</option><option value="organ">Organ (low)</option></optgroup>
       </select>
     </div>
     <div class="panel">
@@ -495,12 +508,14 @@ canvas { display: block; touch-action: none; }
     <div class="panel">
       <div class="panel-title">🎚 Style Presets</div>
       <div style="display:flex;flex-direction:column;gap:4px;">
-        <button class="btn preset-btn touch-target" data-preset="synthwave" style="min-width:auto;font-size:11px;">Synthwave</button>
+        <button class="btn preset-btn touch-target" data-preset="electronic" style="min-width:auto;font-size:11px;">Electronic / Dance</button>
         <button class="btn preset-btn touch-target" data-preset="lofi" style="min-width:auto;font-size:11px;">Lo-Fi Hip Hop</button>
-        <button class="btn preset-btn touch-target" data-preset="jazz" style="min-width:auto;font-size:11px;">Jazz Combo</button>
-        <button class="btn preset-btn touch-target" data-preset="rock" style="min-width:auto;font-size:11px;">Rock Band</button>
-        <button class="btn preset-btn touch-target" data-preset="latin" style="min-width:auto;font-size:11px;">Latin Groove</button>
-        <button class="btn preset-btn touch-target" data-preset="funk" style="min-width:auto;font-size:11px;">Funk Session</button>
+        <button class="btn preset-btn touch-target" data-preset="jazz" style="min-width:auto;font-size:11px;">Jazz / Blues</button>
+        <button class="btn preset-btn touch-target" data-preset="rock" style="min-width:auto;font-size:11px;">Rock</button>
+        <button class="btn preset-btn touch-target" data-preset="latin" style="min-width:auto;font-size:11px;">Latin</button>
+        <button class="btn preset-btn touch-target" data-preset="funk" style="min-width:auto;font-size:11px;">Funk</button>
+        <button class="btn preset-btn touch-target" data-preset="pop" style="min-width:auto;font-size:11px;">Pop</button>
+        <button class="btn preset-btn touch-target" data-preset="world" style="min-width:auto;font-size:11px;">World / Traditional</button>
       </div>
     </div>
   </div>
@@ -511,6 +526,7 @@ canvas { display: block; touch-action: none; }
 <div class="app-footer">
   <button id="playBtn" class="btn btn-primary touch-target" style="min-width:56px;">▶ Play</button>
   <button id="stopBtn" class="btn touch-target" style="min-width:56px;">⬛ Stop</button>
+  <button id="restartBtn" class="btn touch-target" style="min-width:56px;" title="Return to bar 1">⏮ Start</button>
   <button id="recordBtn" class="btn touch-target" style="min-width:56px;border-color:#ff4444;color:#ff4444;">⏺ Rec</button>
   <div style="width:1px;height:30px;background:#2a2a36;margin:0 4px;"></div>
   <div style="display:flex;align-items:center;gap:6px;white-space:nowrap;">
@@ -704,38 +720,78 @@ const DRUM_PATTERNS = {
   },
 };
 
-// Instrument profiles per style
+// Instrument profiles per style — upgraded with 3-osc support, filter env, richer timbres
 const INSTRUMENTS = {
-  piano: { name:'Acoustic Piano', osc:'triangle', osc2:'sine', osc2Gain:0.3, detune:0,
-    attack:0.003, decay:0.3, sustain:0.2, release:0.4, filter:5000, hpFilter:120, gain:0.18 },
-  epiano: { name:'Electric Piano', osc:'sine', osc2:'triangle', osc2Gain:0.25, detune:0,
-    attack:0.008, decay:0.4, sustain:0.3, release:0.5, filter:3000, hpFilter:100, gain:0.16 },
-  organ: { name:'Organ', osc:'sine', osc2:'sine', osc2Gain:0.4, detune:4,
-    attack:0.02, decay:0.1, sustain:0.85, release:0.15, filter:3500, hpFilter:150, gain:0.14 },
-  synthLead: { name:'Synth Lead', osc:'triangle', osc2:'sawtooth', osc2Gain:0.15, detune:0,
-    attack:0.005, decay:0.1, sustain:0.5, release:0.2, filter:2800, hpFilter:300, gain:0.16 },
-  synthPad: { name:'Synth Pad', osc:'sine', osc2:'triangle', osc2Gain:0.2, detune:2,
-    attack:0.08, decay:0.3, sustain:0.7, release:0.8, filter:2200, hpFilter:200, gain:0.12 },
-  synthPluck: { name:'Synth Pluck', osc:'triangle', osc2:null, osc2Gain:0, detune:0,
-    attack:0.002, decay:0.15, sustain:0.1, release:0.1, filter:3000, hpFilter:400, gain:0.16 },
-  acousticBass: { name:'Acoustic Bass', osc:'sine', osc2:'triangle', osc2Gain:0.1, detune:0,
-    attack:0.01, decay:0.3, sustain:0.5, release:0.25, filter:600, hpFilter:40, gain:0.22 },
-  subBass: { name:'Sub Bass', osc:'sine', osc2:'triangle', osc2Gain:0.18, detune:1200,
-    attack:0.005, decay:0.1, sustain:0.6, release:0.1, filter:500, hpFilter:35, gain:0.22 },
-  synthBass: { name:'Synth Bass', osc:'triangle', osc2:'sawtooth', osc2Gain:0.12, detune:0,
-    attack:0.004, decay:0.08, sustain:0.5, release:0.08, filter:500, hpFilter:40, gain:0.20 },
-  strings: { name:'Strings', osc:'sine', osc2:'triangle', osc2Gain:0.25, detune:3,
-    attack:0.1, decay:0.2, sustain:0.8, release:0.6, filter:2500, hpFilter:200, gain:0.13 },
-  guitar: { name:'Clean Guitar', osc:'triangle', osc2:'sine', osc2Gain:0.15, detune:0,
-    attack:0.003, decay:0.2, sustain:0.25, release:0.3, filter:3500, hpFilter:250, gain:0.16 },
-  flute: { name:'Flute', osc:'sine', osc2:'sine', osc2Gain:0.08, detune:7,
-    attack:0.04, decay:0.1, sustain:0.7, release:0.3, filter:3000, hpFilter:300, gain:0.15 },
+  piano: { name:'Acoustic Piano', osc:'triangle', osc2:'sine', osc2Gain:0.3, osc3:'sine', osc3Gain:0.08, osc3Detune:1200, detune:0,
+    attack:0.002, decay:0.25, sustain:0.15, release:0.5, filter:6000, hpFilter:100, gain:0.18,
+    filterEnv:0.3, filterEnvRate:0.04, filterQ:0.8 },
+  epiano: { name:'Electric Piano', osc:'sine', osc2:'triangle', osc2Gain:0.22, osc3:'sine', osc3Gain:0.06, osc3Detune:1900, detune:0,
+    attack:0.005, decay:0.35, sustain:0.25, release:0.6, filter:3500, hpFilter:80, gain:0.16,
+    filterEnv:0.4, filterEnvRate:0.08, filterQ:1.0 },
+  organ: { name:'Organ', osc:'sine', osc2:'sine', osc2Gain:0.35, osc3:'sine', osc3Gain:0.2, osc3Detune:1900, detune:4,
+    attack:0.01, decay:0.05, sustain:0.9, release:0.12, filter:4000, hpFilter:120, gain:0.14,
+    filterEnv:0, filterQ:0.5 },
+  synthLead: { name:'Synth Lead', osc:'sawtooth', osc2:'sawtooth', osc2Gain:0.3, osc3:'square', osc3Gain:0.08, osc3Detune:7, detune:-5,
+    attack:0.005, decay:0.12, sustain:0.55, release:0.25, filter:3200, hpFilter:250, gain:0.15,
+    filterEnv:0.5, filterEnvRate:0.06, filterQ:2.5 },
+  synthPad: { name:'Synth Pad', osc:'sawtooth', osc2:'triangle', osc2Gain:0.25, osc3:'sine', osc3Gain:0.15, osc3Detune:12, detune:5,
+    attack:0.06, decay:0.3, sustain:0.7, release:0.9, filter:2500, hpFilter:150, gain:0.11,
+    filterEnv:0.3, filterEnvRate:0.2, filterQ:1.2 },
+  synthPluck: { name:'Synth Pluck', osc:'triangle', osc2:'square', osc2Gain:0.1, osc3:null, osc3Gain:0, osc3Detune:0, detune:0,
+    attack:0.001, decay:0.12, sustain:0.05, release:0.12, filter:4000, hpFilter:350, gain:0.16,
+    filterEnv:0.7, filterEnvRate:0.03, filterQ:1.5 },
+  acousticBass: { name:'Acoustic Bass', osc:'sine', osc2:'triangle', osc2Gain:0.12, osc3:null, osc3Gain:0, osc3Detune:0, detune:0,
+    attack:0.008, decay:0.25, sustain:0.5, release:0.3, filter:700, hpFilter:35, gain:0.22,
+    filterEnv:0.2, filterEnvRate:0.05, filterQ:0.7 },
+  subBass: { name:'Sub Bass', osc:'sine', osc2:'triangle', osc2Gain:0.18, osc3:'sawtooth', osc3Gain:0.04, osc3Detune:1200, detune:0,
+    attack:0.004, decay:0.08, sustain:0.65, release:0.12, filter:500, hpFilter:30, gain:0.22,
+    filterEnv:0.15, filterEnvRate:0.04, filterQ:1.0 },
+  synthBass: { name:'Synth Bass', osc:'sawtooth', osc2:'square', osc2Gain:0.15, osc3:null, osc3Gain:0, osc3Detune:0, detune:0,
+    attack:0.003, decay:0.06, sustain:0.5, release:0.1, filter:600, hpFilter:35, gain:0.20,
+    filterEnv:0.4, filterEnvRate:0.03, filterQ:3.0 },
+  strings: { name:'Strings', osc:'sawtooth', osc2:'sine', osc2Gain:0.2, osc3:'sawtooth', osc3Gain:0.12, osc3Detune:8, detune:3,
+    attack:0.08, decay:0.15, sustain:0.8, release:0.7, filter:2800, hpFilter:180, gain:0.12,
+    filterEnv:0.2, filterEnvRate:0.15, filterQ:0.8 },
+  guitar: { name:'Clean Guitar', osc:'triangle', osc2:'sawtooth', osc2Gain:0.08, osc3:'sine', osc3Gain:0.05, osc3Detune:1200, detune:0,
+    attack:0.002, decay:0.18, sustain:0.2, release:0.35, filter:4000, hpFilter:200, gain:0.16,
+    filterEnv:0.4, filterEnvRate:0.04, filterQ:1.0 },
+  flute: { name:'Flute', osc:'sine', osc2:'sine', osc2Gain:0.06, osc3:'triangle', osc3Gain:0.04, osc3Detune:7, detune:7,
+    attack:0.035, decay:0.08, sustain:0.75, release:0.3, filter:3500, hpFilter:250, gain:0.14,
+    filterEnv:0.1, filterEnvRate:0.1, filterQ:0.8 },
+  clavinet: { name:'Clavinet', osc:'sawtooth', osc2:'square', osc2Gain:0.15, osc3:null, osc3Gain:0, osc3Detune:0, detune:0,
+    attack:0.001, decay:0.15, sustain:0.3, release:0.2, filter:2500, hpFilter:300, gain:0.15,
+    filterEnv:0.5, filterEnvRate:0.03, filterQ:2.0 },
+  harpsichord: { name:'Harpsichord', osc:'sawtooth', osc2:'sawtooth', osc2Gain:0.2, osc3:'sine', osc3Gain:0.1, osc3Detune:1900, detune:0,
+    attack:0.001, decay:0.2, sustain:0.05, release:0.25, filter:4500, hpFilter:150, gain:0.15,
+    filterEnv:0.6, filterEnvRate:0.02, filterQ:1.0 },
+  marimba: { name:'Marimba', osc:'sine', osc2:'sine', osc2Gain:0.15, osc3:null, osc3Gain:0, osc3Detune:0, detune:1200,
+    attack:0.001, decay:0.3, sustain:0.0, release:0.4, filter:5000, hpFilter:200, gain:0.17,
+    filterEnv:0, filterQ:0.5 },
+  trumpet: { name:'Trumpet', osc:'sawtooth', osc2:'square', osc2Gain:0.12, osc3:null, osc3Gain:0, osc3Detune:0, detune:4,
+    attack:0.03, decay:0.1, sustain:0.8, release:0.2, filter:3500, hpFilter:250, gain:0.14,
+    filterEnv:0.2, filterEnvRate:0.08, filterQ:1.5 },
+  saxophone: { name:'Saxophone', osc:'sawtooth', osc2:'triangle', osc2Gain:0.18, osc3:null, osc3Gain:0, osc3Detune:0, detune:-3,
+    attack:0.02, decay:0.1, sustain:0.85, release:0.25, filter:3000, hpFilter:200, gain:0.14,
+    filterEnv:0.15, filterEnvRate:0.1, filterQ:1.2 },
+  sawLead: { name:'Saw Lead', osc:'sawtooth', osc2:'sawtooth', osc2Gain:0.35, osc3:'sawtooth', osc3Gain:0.15, osc3Detune:12, detune:-7,
+    attack:0.004, decay:0.1, sustain:0.6, release:0.3, filter:3500, hpFilter:200, gain:0.15,
+    filterEnv:0.6, filterEnvRate:0.05, filterQ:3.0 },
+  fmBell: { name:'FM Bell', osc:'sine', osc2:'sine', osc2Gain:0.4, osc3:null, osc3Gain:0, osc3Detune:0, detune:350,
+    attack:0.001, decay:0.4, sustain:0.0, release:0.5, filter:6000, hpFilter:100, gain:0.15,
+    filterEnv:0, filterQ:0.5 },
+  musicBox: { name:'Music Box', osc:'sine', osc2:'sine', osc2Gain:0.2, osc3:null, osc3Gain:0, osc3Detune:0, detune:1900,
+    attack:0.001, decay:0.25, sustain:0.0, release:0.3, filter:5000, hpFilter:150, gain:0.16,
+    filterEnv:0, filterQ:0.5 },
 };
 const STYLE_INSTRUMENTS = {
   pop:{ melody:'guitar', chord:'synthPad', bass:'synthBass' },
   electronic:{ melody:'synthLead', chord:'synthPad', bass:'subBass' },
   jazz:{ melody:'epiano', chord:'organ', bass:'acousticBass' },
   world:{ melody:'flute', chord:'guitar', bass:'acousticBass' },
+  rock:{ melody:'guitar', chord:'guitar', bass:'synthBass' },
+  lofi:{ melody:'epiano', chord:'synthPad', bass:'acousticBass' },
+  latin:{ melody:'flute', chord:'guitar', bass:'acousticBass' },
+  funk:{ melody:'synthLead', chord:'organ', bass:'synthBass' },
 };
 let currentInstruments = { melody:'synthLead', chord:'synthPad', bass:'subBass' };
 function getInstrumentProfile(trackType) {
@@ -760,6 +816,10 @@ const INSTRUMENT_PROFILES = {
   electronic:{ melody:INSTRUMENTS.synthLead, chord:INSTRUMENTS.synthPad, bass:INSTRUMENTS.subBass },
   jazz:{ melody:INSTRUMENTS.epiano, chord:INSTRUMENTS.organ, bass:INSTRUMENTS.acousticBass },
   world:{ melody:INSTRUMENTS.flute, chord:INSTRUMENTS.guitar, bass:INSTRUMENTS.acousticBass },
+  rock:{ melody:INSTRUMENTS.guitar, chord:INSTRUMENTS.guitar, bass:INSTRUMENTS.synthBass },
+  lofi:{ melody:INSTRUMENTS.epiano, chord:INSTRUMENTS.synthPad, bass:INSTRUMENTS.acousticBass },
+  latin:{ melody:INSTRUMENTS.flute, chord:INSTRUMENTS.guitar, bass:INSTRUMENTS.acousticBass },
+  funk:{ melody:INSTRUMENTS.synthLead, chord:INSTRUMENTS.organ, bass:INSTRUMENTS.synthBass },
 };
 
 // Drum note mappings (General MIDI percussion channel)
@@ -1285,21 +1345,18 @@ window.addEventListener('focus', () => { if (actx && actx.state === 'suspended')
 function midiToFreq(midi) { return 440 * Math.pow(2, (midi - 69) / 12); }
 
 // Play a note using an instrument from the INSTRUMENT library.
+// Supports 3 oscillators, filter envelope, and per-instrument Q for richer timbres.
 function playNote(midi, time, duration, velocity, trackType, profile) {
   ensureAudioRunning();
   const freq = midiToFreq(midi);
   const ch = channelNodes[trackType] || channelNodes.melody;
   const vel = (velocity || 90) / 127;
+
+  // --- Oscillators ---
   const osc = actx.createOscillator();
   osc.type = profile.osc || 'sine';
   osc.frequency.setValueAtTime(freq, time);
-  const hpFilter = actx.createBiquadFilter();
-  hpFilter.type = 'highpass';
-  hpFilter.frequency.value = profile.hpFilter || 200;
-  const filter = actx.createBiquadFilter();
-  filter.type = 'lowpass';
-  filter.frequency.setValueAtTime(profile.filter || 3000, time);
-  filter.Q.setValueAtTime(0.7, time);
+
   let osc2 = null, osc2Gain = null;
   if (profile.osc2 && profile.osc2Gain > 0) {
     osc2 = actx.createOscillator();
@@ -1308,8 +1365,41 @@ function playNote(midi, time, duration, velocity, trackType, profile) {
     if (profile.detune) osc2.detune.value = profile.detune;
     osc2Gain = actx.createGain();
     osc2Gain.gain.value = profile.osc2Gain;
-    osc2.connect(osc2Gain); osc2Gain.connect(hpFilter);
   }
+
+  let osc3 = null, osc3Gain = null;
+  if (profile.osc3 && profile.osc3Gain > 0) {
+    osc3 = actx.createOscillator();
+    osc3.type = profile.osc3;
+    osc3.frequency.setValueAtTime(freq, time);
+    if (profile.osc3Detune) osc3.detune.value = profile.osc3Detune;
+    osc3Gain = actx.createGain();
+    osc3Gain.gain.value = profile.osc3Gain;
+  }
+
+  // --- Filters ---
+  const hpFilter = actx.createBiquadFilter();
+  hpFilter.type = 'highpass';
+  hpFilter.frequency.value = profile.hpFilter || 200;
+
+  const filter = actx.createBiquadFilter();
+  filter.type = 'lowpass';
+  filter.Q.setValueAtTime(profile.filterQ || 0.7, time);
+
+  // Filter envelope: start at base filter freq, sweep up, then back down
+  const baseFilter = profile.filter || 3000;
+  const filterEnvAmt = profile.filterEnv || 0;
+  const filterEnvRate = profile.filterEnvRate || 0.1;
+  if (filterEnvAmt > 0) {
+    const peakFilter = Math.min(12000, baseFilter * (1 + filterEnvAmt * 4));
+    filter.frequency.setValueAtTime(baseFilter, time);
+    filter.frequency.linearRampToValueAtTime(peakFilter, time + filterEnvRate);
+    filter.frequency.exponentialRampToValueAtTime(Math.max(200, baseFilter), time + filterEnvRate * 4);
+  } else {
+    filter.frequency.setValueAtTime(baseFilter, time);
+  }
+
+  // --- Gain envelope (ADSR) ---
   const gain = actx.createGain();
   const a = profile.attack, d = profile.decay, s = profile.sustain, r = profile.release;
   const dur = Math.max(0.05, duration);
@@ -1320,11 +1410,19 @@ function playNote(midi, time, duration, velocity, trackType, profile) {
   if (dur > a + d) { gain.gain.setValueAtTime(peakGain * s, time + dur); }
   else { gain.gain.setValueAtTime(peakGain * s, time + a + d); }
   gain.gain.exponentialRampToValueAtTime(0.0001, time + dur + r);
-  osc.connect(hpFilter); hpFilter.connect(filter); filter.connect(gain); gain.connect(ch.gain);
+
+  // --- Connect ---
+  osc.connect(hpFilter);
+  if (osc2) { osc2.connect(osc2Gain); osc2Gain.connect(hpFilter); }
+  if (osc3) { osc3.connect(osc3Gain); osc3Gain.connect(hpFilter); }
+  hpFilter.connect(filter); filter.connect(gain); gain.connect(ch.gain);
+
   osc.start(time); osc.stop(time + dur + r + 0.05);
   if (osc2) { osc2.start(time); osc2.stop(time + dur + r + 0.05); }
-  activeNodes.add(osc); if (osc2) activeNodes.add(osc2);
-  const _cleanup = () => { activeNodes.delete(osc); if (osc2) activeNodes.delete(osc2); };
+  if (osc3) { osc3.start(time); osc3.stop(time + dur + r + 0.05); }
+
+  activeNodes.add(osc); if (osc2) activeNodes.add(osc2); if (osc3) activeNodes.add(osc3);
+  const _cleanup = () => { activeNodes.delete(osc); if (osc2) activeNodes.delete(osc2); if (osc3) activeNodes.delete(osc3); };
   osc.onended = _cleanup;
 }
 // Play drum hit — each drum type has its own synthesis chain
@@ -1748,13 +1846,18 @@ function stopAllSound() {
   }
   activeNodes.clear();
   // Momentarily mute all channel gains to kill any drum noise bursts
-  const trackGains = { melody:0.9, chord:0.95, bass:0.8, drums:0.9 };
+  // Then restore — but respect mute/solo state
+  const anySolo = Object.values(trackSolo).some(v => v);
   for (const name of ['melody','chord','bass','drums']) {
     const ch = channelNodes[name];
     if (ch && ch.gain) {
       ch.gain.gain.cancelScheduledValues(actx.currentTime);
       ch.gain.gain.setValueAtTime(0, actx.currentTime);
-      ch.gain.gain.setValueAtTime(trackGains[name], actx.currentTime + 0.05);
+      let restored = 0;
+      if (!(anySolo && !trackSolo[name]) && !trackMute[name]) {
+        restored = getTrackGain(name);
+      }
+      ch.gain.gain.setValueAtTime(restored, actx.currentTime + 0.05);
     }
   }
   if (masterGain) {
@@ -1821,7 +1924,7 @@ function scheduleStep(bar, step, time) {
     }
   }
 
-  // Schedule melody notes (with swing)
+  // Schedule melody notes (with swing + octave shift)
   for (const n of composition.melody) {
     const absTick = n.startTick + barStartTick;
     const stepTick = step * PPQ / 4;
@@ -1833,8 +1936,8 @@ function scheduleStep(bar, step, time) {
       }
       const noteTime = time + swingOffset + (n.startTick - stepTick) * secPerTick;
       if (noteTime >= actx.currentTime - 0.01) {
-        applyArticulations(n, composition, 'melody');
-        playNote(n.note, noteTime, n.durationTicks * secPerTick, n.velocity, 'melody', composition.profiles.melody);
+        const adjMel = applyArticulations(n, composition, 'melody');
+        playNote(adjMel.note + octaveShift * 12, noteTime + (adjMel.timingOffset || 0), adjMel.durationTicks * secPerTick, adjMel.velocity, 'melody', composition.profiles.melody);
       }
     }
   }
@@ -1848,9 +1951,8 @@ function scheduleStep(bar, step, time) {
     if (arpMode === 'off') {
       if (step === 0) {
         for (const note of currentChord.notes) {
-          const adjustedNote = { note, velocity: 72, durationTicks: PPQ * 4 };
-          applyArticulations(adjustedNote, composition, 'chord');
-          playNote(adjustedNote.note, time, currentChord.durationTicks * secPerTick, adjustedNote.velocity, 'chord', composition.profiles.chord);
+          const adjChordNote = applyArticulations({ note, velocity: 72, durationTicks: PPQ * 4 }, composition, 'chord');
+          playNote(adjChordNote.note + octaveShift * 12, time + (adjChordNote.timingOffset || 0), adjChordNote.durationTicks * secPerTick, adjChordNote.velocity, 'chord', composition.profiles.chord);
         }
       }
     } else {
@@ -1886,21 +1988,20 @@ function scheduleStep(bar, step, time) {
         } else { idx = Math.floor(Math.random() * n); }
         const arpNote = notes[idx] + 12; // up an octave so it cuts through
         const arpDurTicks = Math.max(1, ticksPerArpNote * 0.85);
-        const adjustedNote = { note: arpNote, velocity: 78, durationTicks: arpDurTicks };
-        applyArticulations(adjustedNote, composition, 'chord');
-        playNote(adjustedNote.note, time, adjustedNote.durationTicks * secPerTick, adjustedNote.velocity, 'chord', composition.profiles.chord);
+        const adjArp = applyArticulations({ note: arpNote, velocity: 78, durationTicks: arpDurTicks }, composition, 'chord');
+        playNote(adjArp.note, time + (adjArp.timingOffset || 0), adjArp.durationTicks * secPerTick, adjArp.velocity, 'chord', composition.profiles.chord);
       }
     }
   }
 
-  // Schedule bass notes
+  // Schedule bass notes (with octave shift)
   for (const n of composition.bass) {
     const stepTick = step * PPQ / 4;
     const nextStepTick = (step + 1) * PPQ / 4;
     if (n.startTick >= stepTick && n.startTick < nextStepTick) {
       const noteTime = time + (n.startTick - stepTick) * secPerTick;
-      applyArticulations(n, composition, 'bass');
-      playNote(n.note, noteTime, n.durationTicks * secPerTick, n.velocity, 'bass', composition.profiles.bass);
+      const adjBass = applyArticulations(n, composition, 'bass');
+      playNote(adjBass.note + octaveShift * 12, noteTime + (adjBass.timingOffset || 0), adjBass.durationTicks * secPerTick, adjBass.velocity, 'bass', composition.profiles.bass);
     }
   }
 
@@ -1912,25 +2013,50 @@ function scheduleStep(bar, step, time) {
 }
 
 function applyArticulations(note, comp, trackType) {
+  // Work on a COPY so we don't corrupt the composition's note objects
+  // (which would compound on each loop iteration)
+  const result = { ...note };
   const velCurve = document.getElementById('velocityCurve').value;
   const legato = parseInt(document.getElementById('legatoSlider').value) / 100;
   const humanize = parseInt(document.getElementById('humanizeSlider').value) / 100;
 
   // Velocity curve
-  if (velCurve === 'accent' && note.startTick) {
-    const beatPos = (note.startTick / PPQ) % 4;
-    if (Math.abs(beatPos) < 0.1) note.velocity = Math.min(127, note.velocity * 1.2);
+  if (velCurve === 'accent' && result.startTick) {
+    const beatPos = (result.startTick / PPQ) % 4;
+    if (Math.abs(beatPos) < 0.1) result.velocity = Math.min(127, (result.velocity || 80) * 1.2);
   } else if (velCurve === 'humanize') {
-    note.velocity = Math.max(40, Math.min(127, note.velocity + (Math.random() - 0.5) * 30));
+    result.velocity = Math.max(40, Math.min(127, (result.velocity || 80) + (Math.random() - 0.5) * 30 * humanize));
   } else if (velCurve === 'crescendo') {
-    const progress = note.startTick / (comp.bars * PPQ * 4);
-    note.velocity = Math.max(50, Math.min(127, note.velocity * (0.7 + progress * 0.6)));
+    const progress = result.startTick / (comp.bars * PPQ * 4);
+    result.velocity = Math.max(50, Math.min(127, (result.velocity || 80) * (0.7 + progress * 0.6)));
   }
 
-  // Legato/staccato
+  // Legato/staccato — legato < 0.5 = staccato (shorter), > 0.5 = longer
   if (legato < 0.5) {
-    note.durationTicks = Math.max(PPQ / 8, note.durationTicks * (legato * 2));
+    result.durationTicks = Math.max(PPQ / 8, result.durationTicks * (legato * 2));
+  } else if (legato > 0.5) {
+    result.durationTicks = result.durationTicks * (1 + (legato - 0.5) * 0.6);
   }
+
+  // Humanise — small random timing offset (in seconds)
+  result.timingOffset = humanize > 0 ? (Math.random() - 0.5) * humanize * 0.03 : 0;
+
+  // Quantise — snap start tick to grid
+  const quantGrid = document.getElementById('quantiseGrid') ? document.getElementById('quantiseGrid').value : '16';
+  if (quantGrid !== 'off') {
+    let gridTicks;
+    switch (quantGrid) {
+      case '16':  gridTicks = PPQ / 4; break;
+      case '16t': gridTicks = PPQ / 6; break;
+      case '8':   gridTicks = PPQ / 2; break;
+      case '8t':  gridTicks = PPQ / 3; break;
+      case '32':  gridTicks = PPQ / 8; break;
+      default:    gridTicks = PPQ / 4;
+    }
+    result.startTick = Math.round(result.startTick / gridTicks) * gridTicks;
+  }
+
+  return result;
 }
 
 function updatePlayhead(bar, step) {
@@ -2174,11 +2300,14 @@ let prDragNote = null;
 let prIsDragging = false;
 let prDragMoved = false;
 
+const PR_LABEL_W = 36; // width reserved for note labels on the left
+
 function prGeom(canvas) {
   const totalSteps = Math.min(composition ? composition.bars : 16, PR_VISIBLE_BARS) * 16;
-  const stepW = canvas.clientWidth / totalSteps;
+  const usableW = canvas.clientWidth - PR_LABEL_W;
+  const stepW = usableW / totalSteps;
   const noteH = canvas.clientHeight / (PR_MAX_NOTE - PR_MIN_NOTE + 1);
-  return { totalSteps, stepW, noteH };
+  return { totalSteps, stepW, noteH, labelW: PR_LABEL_W };
 }
 
 function drawPianoRoll() {
@@ -2200,22 +2329,40 @@ function drawPianoRoll() {
   ctx.fillStyle = '#06060a'; ctx.fillRect(0, 0, W, H);
   if (!composition) { requestAnimationFrame(drawPianoRoll); return; }
 
-  const { totalSteps, stepW, noteH } = prGeom(canvas);
+  const { totalSteps, stepW, noteH, labelW } = prGeom(canvas);
+  const noteNames = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 
-  // Row backgrounds: shade black-key rows for a piano-like feel
+  // Label strip background
+  ctx.fillStyle = '#0c0c14';
+  ctx.fillRect(0, 0, labelW, H);
+  ctx.strokeStyle = '#2a2a36';
+  ctx.beginPath(); ctx.moveTo(labelW, 0); ctx.lineTo(labelW, H); ctx.stroke();
+
+  // Row backgrounds + note labels: shade black-key rows for a piano-like feel
   for (let n = PR_MIN_NOTE; n <= PR_MAX_NOTE; n++) {
     const pc = ((n % 12) + 12) % 12;
     const isBlack = [1, 3, 6, 8, 10].includes(pc);
     const y = (PR_MAX_NOTE - n) * noteH;
     ctx.fillStyle = isBlack ? '#0d0d14' : '#0a0a10';
-    ctx.fillRect(0, y, W, noteH);
+    ctx.fillRect(labelW, y, W - labelW, noteH);
     // Octave line at C
-    if (pc === 0) { ctx.strokeStyle = '#1c1c26'; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+    if (pc === 0) {
+      ctx.strokeStyle = '#1c1c26';
+      ctx.beginPath(); ctx.moveTo(labelW, y); ctx.lineTo(W, y); ctx.stroke();
+    }
+    // Note label on the left strip
+    const octave = Math.floor(n / 12) - 1;
+    const label = noteNames[pc] + octave;
+    ctx.fillStyle = pc === 0 ? '#888' : '#555';
+    ctx.font = '9px -apple-system, monospace';
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, labelW - 4, y + noteH / 2);
   }
 
-  // Grid lines (beats/bars)
+  // Grid lines (beats/bars) — offset by labelW
   for (let s = 0; s <= totalSteps; s++) {
-    const x = s * stepW;
+    const x = labelW + s * stepW;
     ctx.strokeStyle = (s % 16 === 0) ? '#3a3a46' : (s % 4 === 0 ? '#22222a' : '#15151d');
     ctx.lineWidth = (s % 16 === 0) ? 1.5 : 1;
     ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
@@ -2224,7 +2371,7 @@ function drawPianoRoll() {
   // Chord bands — translucent background showing the held chord tones per bar
   for (const c of composition.chords) {
     if (c.bar >= PR_VISIBLE_BARS) continue;
-    const xStart = c.bar * 16 * stepW;
+    const xStart = labelW + c.bar * 16 * stepW;
     for (const note of c.notes) {
       let displayNote = note;
       while (displayNote > PR_MAX_NOTE) displayNote -= 12;
@@ -2242,7 +2389,7 @@ function drawPianoRoll() {
     if (n.note < PR_MIN_NOTE || n.note > PR_MAX_NOTE) continue;
     const stepStart = n.startTick / (PPQ / 4);
     const stepDur = Math.max(0.4, n.durationTicks / (PPQ / 4));
-    const x = stepStart * stepW;
+    const x = labelW + stepStart * stepW;
     const w = Math.max(3, stepDur * stepW - 1);
     const y = (PR_MAX_NOTE - n.note) * noteH;
     ctx.fillStyle = (n === prDragNote) ? '#ffffff' : COLORS.melody;
@@ -2252,7 +2399,7 @@ function drawPianoRoll() {
   // Playhead
   if (isPlaying && composition && currentBar < PR_VISIBLE_BARS) {
     const absStep = currentBar * 16 + stepInBar;
-    const x = absStep * stepW;
+    const x = labelW + absStep * stepW;
     ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
   }
@@ -2739,6 +2886,16 @@ document.getElementById('playBtn').addEventListener('click', () => {
   else startPlayback();
 });
 document.getElementById('stopBtn').addEventListener('click', stopPlayback);
+document.getElementById('restartBtn').addEventListener('click', () => {
+  // Return to bar 1 without stopping playback
+  stopAllSound();
+  currentBar = 0; currentBeat = 0; stepInBar = 0;
+  if (isPlaying) {
+    nextNoteTime = actx.currentTime + 0.05;
+  }
+  updateTransportDisplay();
+  document.querySelectorAll('.seq-cell.playhead').forEach(el => el.classList.remove('playhead'));
+});
 document.getElementById('recordBtn').addEventListener('click', () => {
   if (isRecording) stopRecording();
   else startRecording();
@@ -2836,23 +2993,29 @@ document.getElementById('bassInst').addEventListener('change', (e) => {
 // ===== MUTE / SOLO / SWING =====
 const trackMute = { melody:false, chord:false, bass:false, drums:false };
 const trackSolo = { melody:false, chord:false, bass:false, drums:false };
+let octaveShift = 0; // -2 to +2, applied to melody/chord/bass during playback
+
+function getTrackGain(name) {
+  const g = { melody:0.9, chord:0.95, bass:0.8, drums:0.9 };
+  return g[name] || 0.9;
+}
 
 function updateMuteSolo() {
-  if (!channelNodes) return;
+  if (!actx || !channelNodes) return;
   const anySolo = Object.values(trackSolo).some(v => v);
   for (const name of ['melody','chord','bass','drums']) {
     const ch = channelNodes[name];
-    if (!ch) continue;
-    // If any track is soloed, mute all non-soloed tracks
+    if (!ch || !ch.gain) continue;
+    ch.gain.gain.cancelScheduledValues(actx.currentTime);
+    let targetGain;
     if (anySolo && !trackSolo[name]) {
-      ch.gain.gain.value = 0;
+      targetGain = 0;
     } else if (trackMute[name]) {
-      ch.gain.gain.value = 0;
+      targetGain = 0;
     } else {
-      // Restore original gain
-      const orig = { melody:0.9, chord:0.95, bass:0.8, drums:0.9 };
-      ch.gain.gain.value = orig[name];
+      targetGain = getTrackGain(name);
     }
+    ch.gain.gain.setValueAtTime(targetGain, actx.currentTime);
   }
 }
 
@@ -2879,6 +3042,11 @@ document.querySelectorAll('.solo-btn').forEach(btn => {
 document.getElementById('swingSlider').addEventListener('input', (e) => {
   const swingPct = parseInt(e.target.value) / 100;
   if (composition) composition.swing = swingPct;
+});
+
+// Octave — applies live during playback
+document.getElementById('octaveSelect').addEventListener('change', (e) => {
+  octaveShift = parseInt(e.target.value);
 });
 
 // Effects mix sliders — live-update the wet gain nodes
@@ -2916,12 +3084,14 @@ document.querySelectorAll('.preset-btn').forEach(btn => {
   btn.addEventListener('click', () => {
     const preset = btn.dataset.preset;
     const presets = {
-      synthwave: { styleA:'electronic', key:'A', scale:'minor', bpm:100, instruments:{ melody:'synthLead', chord:'synthPad', bass:'subBass' } },
-      lofi:      { styleA:'lofi', key:'F', scale:'dorian', bpm:75, instruments:{ melody:'epiano', chord:'synthPad', bass:'acousticBass' } },
-      jazz:      { styleA:'jazz', key:'Bb', scale:'blues', bpm:140, instruments:{ melody:'epiano', chord:'organ', bass:'acousticBass' } },
-      rock:      { styleA:'rock', key:'E', scale:'major', bpm:120, instruments:{ melody:'guitar', chord:'guitar', bass:'synthBass' } },
-      latin:     { styleA:'latin', key:'D', scale:'minor', bpm:110, instruments:{ melody:'flute', chord:'guitar', bass:'acousticBass' } },
-      funk:      { styleA:'funk', key:'G', scale:'mixolydian', bpm:105, instruments:{ melody:'synthLead', chord:'organ', bass:'synthBass' } },
+      electronic: { styleA:'electronic', key:'A', scale:'minor', bpm:100, instruments:{ melody:'synthLead', chord:'synthPad', bass:'subBass' } },
+      lofi:       { styleA:'lofi', key:'F', scale:'dorian', bpm:75, instruments:{ melody:'epiano', chord:'synthPad', bass:'acousticBass' } },
+      jazz:       { styleA:'jazz', key:'Bb', scale:'blues', bpm:140, instruments:{ melody:'epiano', chord:'organ', bass:'acousticBass' } },
+      rock:       { styleA:'rock', key:'E', scale:'major', bpm:120, instruments:{ melody:'guitar', chord:'guitar', bass:'synthBass' } },
+      latin:      { styleA:'latin', key:'D', scale:'minor', bpm:110, instruments:{ melody:'flute', chord:'guitar', bass:'acousticBass' } },
+      funk:       { styleA:'funk', key:'G', scale:'mixolydian', bpm:105, instruments:{ melody:'synthLead', chord:'organ', bass:'synthBass' } },
+      pop:        { styleA:'pop', key:'C', scale:'major', bpm:128, instruments:{ melody:'guitar', chord:'synthPad', bass:'synthBass' } },
+      world:      { styleA:'world', key:'A', scale:'pentatonic', bpm:95, instruments:{ melody:'flute', chord:'guitar', bass:'acousticBass' } },
     };
     const p = presets[preset];
     if (!p) return;
