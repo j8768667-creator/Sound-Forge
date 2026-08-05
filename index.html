@@ -243,6 +243,14 @@ canvas { display: block; touch-action: none; }
     <input type="number" id="bpmInput" value="120" min="40" max="240" style="width:60px;text-align:center;color:var(--accent);font-weight:700;">
   </div>
 
+  <!-- Melody Range -->
+  <div style="display:flex;align-items:center;gap:4px;white-space:nowrap;">
+    <span style="font-size:11px;color:#666;font-weight:600;">RANGE</span>
+    <select id="rangeLowSelect" style="width:auto;min-width:60px;" title="Lowest melody note"></select>
+    <span style="color:#555;">–</span>
+    <select id="rangeHighSelect" style="width:auto;min-width:60px;" title="Highest melody note"></select>
+  </div>
+
   <div style="width:1px;height:24px;background:#2a2a36;margin:0 4px;"></div>
   <button id="generateBtn" class="btn btn-primary touch-target">⚡ Generate</button>
   <button id="toggleRight" class="btn touch-target" style="min-width:44px;padding:0 10px;">⚙</button>
@@ -471,6 +479,11 @@ canvas { display: block; touch-action: none; }
         <optgroup label="Bass"><option value="subBass" selected>Sub Bass</option><option value="synthBass">Synth Bass</option><option value="acousticBass">Acoustic Bass</option></optgroup>
         <optgroup label="Other"><option value="guitar">Guitar (low)</option><option value="sawLead">Saw Lead (low)</option><option value="organ">Organ (low)</option></optgroup>
       </select>
+      <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:#aaa;cursor:pointer;margin-top:6px;">
+        <input type="checkbox" id="useSoundfonts" style="width:18px;height:18px;accent-color:var(--accent);">
+        <span>Use SoundFonts (sampled instruments)</span>
+      </label>
+      <div id="soundfontStatus" style="font-size:11px;color:#666;margin-top:4px;"></div>
     </div>
     <div class="panel">
       <div class="panel-title">🎛 Arpeggiator</div>
@@ -1387,12 +1400,163 @@ window.addEventListener('focus', () => { if (actx && actx.state === 'suspended')
 
 function midiToFreq(midi) { return 440 * Math.pow(2, (midi - 69) / 12); }
 
+// ================================================================
+// SOUNDFONTS (sampled instruments) — FluidR3 GM via the midi-js-soundfonts
+// CDN. Loaded lazily per-instrument, decoded per-note, and cached. Falls
+// back to the synth engine automatically if the samples can't be reached.
+// ================================================================
+let useSoundfonts = false;
+let soundfontUnavailable = false; // set once a load fails, so we stop retrying mid-session
+const SOUNDFONT_BASE = 'https://gleitz.github.io/midi-js-soundfonts/FluidR3_GM/';
+const GM_INSTRUMENT_MAP = {
+  piano: 'acoustic_grand_piano', epiano: 'electric_piano_1', organ: 'drawbar_organ',
+  clavinet: 'clavinet', harpsichord: 'harpsichord', musicBox: 'music_box',
+  synthLead: 'lead_1_square', sawLead: 'lead_2_sawtooth', synthPad: 'pad_2_warm',
+  synthPluck: 'pizzicato_strings', fmBell: 'tinkle_bell',
+  guitar: 'electric_guitar_clean', flute: 'flute', strings: 'string_ensemble_1',
+  marimba: 'marimba', trumpet: 'trumpet', saxophone: 'tenor_sax',
+  subBass: 'synth_bass_1', synthBass: 'synth_bass_2', acousticBass: 'acoustic_bass',
+};
+
+const _sfScriptPromises = {}; // gmName -> Promise<noteMap> (raw note-name -> data-URI map)
+const _sfBufferCache = {};    // gmName -> { midi: {buffer, semitoneOffset} | null }
+
+function standardNoteName(midi) {
+  // True scientific pitch (MIDI 60 = C4), matching the soundfont library's
+  // own file naming — independent of this app's internal octave labeling.
+  const pc = ((midi % 12) + 12) % 12;
+  const oct = Math.floor(midi / 12) - 1;
+  return NOTE_NAMES[pc] + oct;
+}
+
+function loadSoundfontNoteMap(gmName) {
+  if (_sfScriptPromises[gmName]) return _sfScriptPromises[gmName];
+  _sfScriptPromises[gmName] = new Promise((resolve, reject) => {
+    window.MIDI = window.MIDI || {};
+    window.MIDI.Soundfont = window.MIDI.Soundfont || {};
+    if (window.MIDI.Soundfont[gmName]) { resolve(window.MIDI.Soundfont[gmName]); return; }
+    const script = document.createElement('script');
+    script.src = SOUNDFONT_BASE + gmName + '-mp3.js';
+    script.onload = () => {
+      const data = window.MIDI.Soundfont[gmName];
+      if (data) resolve(data); else reject(new Error('No soundfont data for ' + gmName));
+    };
+    script.onerror = () => reject(new Error('Could not reach soundfont CDN for ' + gmName));
+    document.head.appendChild(script);
+  });
+  return _sfScriptPromises[gmName];
+}
+
+// Resolve (and decode/cache) the sample nearest to `midi` for a given GM
+// instrument. Returns { buffer, semitoneOffset } or null if unavailable.
+async function getSoundfontBuffer(gmName, midi) {
+  _sfBufferCache[gmName] = _sfBufferCache[gmName] || {};
+  const cache = _sfBufferCache[gmName];
+  if (cache[midi] !== undefined) return cache[midi]; // may be null (already tried & failed)
+
+  let noteMap;
+  try {
+    noteMap = await loadSoundfontNoteMap(gmName);
+  } catch (e) {
+    soundfontUnavailable = true;
+    cache[midi] = null;
+    return null;
+  }
+
+  // Search outward from the exact note for the nearest sampled key — not
+  // every instrument has a sample at every semitone.
+  let dataUri = null, offset = 0;
+  outer:
+  for (let d = 0; d <= 24; d++) {
+    const signs = d === 0 ? [0] : [-1, 1];
+    for (const sign of signs) {
+      const candidateMidi = midi + sign * d;
+      const name = standardNoteName(candidateMidi);
+      if (noteMap[name]) { dataUri = noteMap[name]; offset = midi - candidateMidi; break outer; }
+    }
+  }
+  if (!dataUri) { cache[midi] = null; return null; }
+
+  try {
+    const resp = await fetch(dataUri);
+    const arrBuf = await resp.arrayBuffer();
+    const audioBuf = await actx.decodeAudioData(arrBuf);
+    const result = { buffer: audioBuf, semitoneOffset: offset };
+    cache[midi] = result;
+    return result;
+  } catch (e) {
+    soundfontUnavailable = true;
+    cache[midi] = null;
+    return null;
+  }
+}
+
+// Best-effort preload so the samples a track will likely need are already
+// decoded before playback starts. Failures are silent — playNote() falls
+// back to the synth engine per-note regardless.
+async function preloadSoundfontForTrack(trackType) {
+  const instName = currentInstruments[trackType];
+  const gmName = GM_INSTRUMENT_MAP[instName];
+  if (!gmName) return;
+  const range = trackType === 'bass' ? [24, 60] : trackType === 'chord' ? [36, 84] : [36, 96];
+  const promises = [];
+  for (let m = range[0]; m <= range[1]; m += 2) promises.push(getSoundfontBuffer(gmName, m));
+  await Promise.all(promises);
+}
+
+function preloadAllSoundfonts() {
+  return Promise.all([
+    preloadSoundfontForTrack('melody'),
+    preloadSoundfontForTrack('chord'),
+    preloadSoundfontForTrack('bass'),
+  ]);
+}
+
+// Play a decoded sample through the existing mixer channel strip (EQ, pan,
+// sends — identical routing to the synth engine's playNote).
+function playSoundfontNote(entry, time, duration, velocity, ch) {
+  const src = actx.createBufferSource();
+  src.buffer = entry.buffer;
+  src.playbackRate.value = Math.pow(2, entry.semitoneOffset / 12);
+  const vel = (velocity || 90) / 127;
+  const dur = Math.max(0.05, duration);
+  const gain = actx.createGain();
+  gain.gain.setValueAtTime(0.0001, time);
+  gain.gain.linearRampToValueAtTime(vel * 0.9, time + 0.01);
+  gain.gain.setValueAtTime(vel * 0.9, time + Math.max(0.01, dur * 0.7));
+  gain.gain.exponentialRampToValueAtTime(0.0001, time + dur + 0.3);
+  src.connect(gain); gain.connect(ch.gain);
+  src.start(time);
+  src.stop(time + dur + 0.35);
+  activeNodes.add(src);
+  src.onended = () => activeNodes.delete(src);
+}
+
+
 // Play a note using an instrument from the INSTRUMENT library.
 // Supports 3 oscillators, filter envelope, and per-instrument Q for richer timbres.
 function playNote(midi, time, duration, velocity, trackType, profile) {
   ensureAudioRunning();
-  const freq = midiToFreq(midi);
   const ch = channelNodes[trackType] || channelNodes.melody;
+
+  // SoundFont path: use a decoded sample if we already have one cached for
+  // this instrument+note; otherwise kick off the fetch for next time and
+  // fall through to the synth engine so this note isn't silent.
+  if (useSoundfonts && !soundfontUnavailable) {
+    const instName = currentInstruments[trackType];
+    const gmName = GM_INSTRUMENT_MAP[instName];
+    if (gmName) {
+      const cached = _sfBufferCache[gmName] && _sfBufferCache[gmName][midi];
+      if (cached) {
+        playSoundfontNote(cached, time, duration, velocity, ch);
+        return;
+      }
+      if (cached === undefined) getSoundfontBuffer(gmName, midi); // warm the cache for next time
+      // cached === null means we already tried this note and it's unavailable — fall through
+    }
+  }
+
+  const freq = midiToFreq(midi);
   const vel = (velocity || 90) / 127;
 
   // Micro pitch humanization — a couple of cents of random drift per note
@@ -1655,6 +1819,156 @@ function getScaleNotes(key, scaleName) {
   return SCALES[scaleName].map(iv => root + iv);
 }
 
+// Pitch classes (0-11) actually sounding across a set of chords — this is what
+// the melody generator should target, since it's what will actually play.
+// Falls back to nothing (caller should fall back to key/scale) if no chords.
+function pitchClassesFromChords(chords) {
+  const set = new Set();
+  for (const c of (chords || [])) {
+    for (const n of c.notes) set.add(((n % 12) + 12) % 12);
+  }
+  return [...set].sort((a, b) => a - b);
+}
+
+// Full-range ladder (octaves 3-7) of a pitch-class set, sorted ascending,
+// used for stepwise melodic motion.
+function buildLadder(pitchClasses) {
+  const ladder = [];
+  for (let oct = 3; oct <= 7; oct++) for (const pc of pitchClasses) ladder.push(pc + oct * 12);
+  ladder.sort((a, b) => a - b);
+  return ladder;
+}
+
+// Generate a melody whose pitch-class set is derived from the chords that
+// will actually play (typed/edited/locked — whatever `chords` holds), not
+// from the key/scale dropdown. This keeps the melody in tune even when the
+// user has typed a custom progression in a different key than the selector.
+function generateMelodyForChords(chords, bars, styleA, importedMelody, range) {
+  const rangeMid = range ? Math.round((range.low + range.high) / 2) : 72;
+  const melodyNotes = [];
+  let chordPCs = pitchClassesFromChords(chords);
+  if (!chordPCs.length) chordPCs = [0, 2, 4, 5, 7, 9, 11]; // safety fallback (C major)
+
+  if (importedMelody) {
+    // Use fragments from imported MIDI, transposed/snapped to the chord-derived
+    // pitch-class set so imported melodies fold into the actual harmony too.
+    const rotationOffset = Math.floor(Math.random() * importedMelody.length);
+    const octaveShift = (Math.floor(Math.random() * 3) - 1) * 12; // -12, 0, or +12
+    const fragLen = Math.max(1, Math.floor(importedMelody.length / 4));
+    for (let bar = 0; bar < bars; bar++) {
+      const fragStart = (rotationOffset + (bar % 4) * fragLen) % importedMelody.length;
+      for (let i = 0; i < fragLen; i++) {
+        const srcIdx = (fragStart + i) % importedMelody.length;
+        const src = importedMelody[srcIdx];
+        if (Math.random() < 0.08) continue; // occasional rest for rhythmic variety
+        let note = src.note + octaveShift;
+        while (note > 84) note -= 12;
+        while (note < 60) note += 12;
+        // Snap to the chord-derived pitch-class set
+        let closest = chordPCs[0], minDist = 99;
+        for (const pc of chordPCs) {
+          const candidate = pc + Math.floor(note / 12) * 12;
+          if (Math.abs(candidate - note) < minDist) { minDist = Math.abs(candidate - note); closest = candidate; }
+        }
+        melodyNotes.push({
+          note: closest,
+          startTick: bar * PPQ * 4 + i * PPQ / 2,
+          durationTicks: Math.min(src.durationTicks, PPQ),
+          velocity: src.velocity || 80,
+        });
+      }
+    }
+  } else {
+    // Algorithmic melody: smooth stepwise contour anchored to chord tones,
+    // moving along a ladder built purely from the chords' own pitch classes.
+    const scaleLadder = buildLadder(chordPCs);
+    function nearestLadderIdx(pitch) {
+      let idx = 0, best = Infinity;
+      for (let i = 0; i < scaleLadder.length; i++) {
+        const d = Math.abs(scaleLadder[i] - pitch);
+        if (d < best) { best = d; idx = i; }
+      }
+      return idx;
+    }
+
+    let ladderIdx = nearestLadderIdx(rangeMid); // start mid-range
+
+    for (let bar = 0; bar < bars; bar++) {
+      const chord = chords[bar % chords.length];
+      const subdivisions = (styleA === 'electronic') ? 2 : (styleA === 'jazz' ? 3 : 2);
+      const stepsPerBar = 4 * subdivisions;
+
+      for (let s = 0; s < stepsPerBar; s++) {
+        // Probability of a note on this step
+        const noteProb = styleA === 'jazz' ? 0.45 : (styleA === 'electronic' ? 0.65 : 0.55);
+        if (Math.random() > noteProb) continue;
+
+        // At the start of a phrase (or occasionally), gravitate to a chord tone
+        // nearby in the ladder — gives harmonic grounding without big leaps.
+        if (s === 0 || Math.random() < 0.3) {
+          const chordClasses = chord.notes.map(n => ((n % 12) + 12) % 12);
+          let bestIdx = ladderIdx, bestDist = Infinity;
+          const searchRadius = 7;
+          for (let i = Math.max(0, ladderIdx - searchRadius); i < Math.min(scaleLadder.length, ladderIdx + searchRadius); i++) {
+            if (chordClasses.includes(((scaleLadder[i] % 12) + 12) % 12)) {
+              const d = Math.abs(i - ladderIdx);
+              if (d < bestDist) { bestDist = d; bestIdx = i; }
+            }
+          }
+          ladderIdx = bestIdx;
+        } else {
+          // Stepwise motion: move 1-2 scale degrees, weighted toward small steps
+          const moves = [-2, -1, -1, -1, 1, 1, 1, 2];
+          const move = moves[Math.floor(Math.random() * moves.length)];
+          ladderIdx = Math.min(scaleLadder.length - 1, Math.max(0, ladderIdx + move));
+        }
+
+        let note = scaleLadder[ladderIdx];
+
+        const tick = bar * PPQ * 4 + Math.floor(s * PPQ * 4 / stepsPerBar);
+        const dur = (styleA === 'jazz' && Math.random() < 0.3) ? PPQ * 1.5 : PPQ * 0.8;
+
+        melodyNotes.push({
+          note,
+          startTick: tick,
+          durationTicks: dur,
+          velocity: 70 + Math.floor(Math.random() * 30),
+        });
+      }
+    }
+  }
+
+  return melodyNotes;
+}
+
+// Read the top-bar range selects (MIDI note numbers). Falls back to C4-C6
+// (48-72) if the controls aren't in the DOM yet, and always returns low <= high.
+function getMelodyRange() {
+  const lowEl = document.getElementById('rangeLowSelect');
+  const highEl = document.getElementById('rangeHighSelect');
+  let low = lowEl ? parseInt(lowEl.value) : 48;
+  let high = highEl ? parseInt(highEl.value) : 72;
+  if (isNaN(low)) low = 48;
+  if (isNaN(high)) high = 72;
+  if (low > high) { const t = low; low = high; high = t; }
+  return { low, high };
+}
+
+// Fold every melody note into [range.low, range.high] by octave transposition,
+// preserving pitch class. If the range is narrower than an octave and a note's
+// pitch class doesn't literally fall inside it, fall back to a hard clamp.
+function clampMelodyToRange(notes, range) {
+  const { low, high } = range;
+  return notes.map(n => {
+    let note = n.note;
+    let guard = 0;
+    while (note > high && guard++ < 20) note -= 12;
+    while (note < low && guard++ < 20) note += 12;
+    if (note > high || note < low) note = Math.max(low, Math.min(high, note));
+    return note === n.note ? n : { ...n, note };
+  });
+}
+
 function generateComposition(styleA, styleB, key, scaleName, bpm, bars, importedNotes, wavInfluence, locks) {
   const scaleNotes = getScaleNotes(key, scaleName);
   const isHybrid = styleB && styleB !== styleA;
@@ -1745,109 +2059,15 @@ function generateComposition(styleA, styleB, key, scaleName, bpm, bars, imported
   }
 
   // === Generate melody ===
-  const melodyNotes = [];
+  // Pitch classes come from the chords that will actually play (typed,
+  // edited, or locked) rather than the key/scale dropdown, so the melody
+  // always matches the real harmony.
   const importedMelody = importedNotes && importedNotes.length > 0 ? importedNotes : null;
+  const melodyRange = getMelodyRange();
+  let melodyNotes = generateMelodyForChords(chords, bars, styleA, importedMelody, melodyRange);
 
-  if (importedMelody) {
-    // Use fragments from imported MIDI, transposed to our key.
-    // FIXED: this used to pick fragments purely by (bar % 4) with zero
-    // randomness, so pressing Generate repeatedly produced the exact same
-    // melody every time. Now a random rotation offset, occasional octave
-    // shift, and probabilistic note-skip give real variation per press
-    // while still being clearly derived from the imported MIDI.
-    const rotationOffset = Math.floor(Math.random() * importedMelody.length);
-    const octaveShift = (Math.floor(Math.random() * 3) - 1) * 12; // -12, 0, or +12
-    const fragLen = Math.max(1, Math.floor(importedMelody.length / 4));
-    for (let bar = 0; bar < bars; bar++) {
-      const fragStart = (rotationOffset + (bar % 4) * fragLen) % importedMelody.length;
-      for (let i = 0; i < fragLen; i++) {
-        const srcIdx = (fragStart + i) % importedMelody.length;
-        const src = importedMelody[srcIdx];
-        if (Math.random() < 0.08) continue; // occasional rest for rhythmic variety
-        let note = src.note + octaveShift;
-        while (note > 84) note -= 12;
-        while (note < 60) note += 12;
-        // Snap to scale
-        let closest = scaleNotes[0], minDist = 99;
-        for (const sn of scaleNotes) {
-          const candidate = sn + Math.floor(note / 12) * 12;
-          if (Math.abs(candidate - note) < minDist) { minDist = Math.abs(candidate - note); closest = candidate; }
-        }
-        melodyNotes.push({
-          note: closest,
-          startTick: bar * PPQ * 4 + i * PPQ / 2,
-          durationTicks: Math.min(src.durationTicks, PPQ),
-          velocity: src.velocity || 80,
-        });
-      }
-    }
-  } else {
-    // Algorithmic melody: smooth stepwise contour anchored to chord tones,
-    // instead of picking fully random pitches (which sounded jumpy/atonal).
-    // Build a scale "ladder" — all scale-degree pitches from octave 3 to 7,
-    // sorted ascending — so we can move by scale STEPS, not random leaps.
-    const scaleClasses = [...new Set(scaleNotes.map(n => ((n % 12) + 12) % 12))].sort((a, b) => a - b);
-    const scaleLadder = [];
-    for (let oct = 3; oct <= 7; oct++) for (const pc of scaleClasses) scaleLadder.push(pc + oct * 12);
-    scaleLadder.sort((a, b) => a - b);
-    function nearestLadderIdx(pitch) {
-      let idx = 0, best = Infinity;
-      for (let i = 0; i < scaleLadder.length; i++) {
-        const d = Math.abs(scaleLadder[i] - pitch);
-        if (d < best) { best = d; idx = i; }
-      }
-      return idx;
-    }
-
-    let ladderIdx = nearestLadderIdx(72); // start around C5-ish register
-
-    for (let bar = 0; bar < bars; bar++) {
-      const chord = chords[bar];
-      const subdivisions = (styleA === 'electronic') ? 2 : (styleA === 'jazz' ? 3 : 2);
-      const stepsPerBar = 4 * subdivisions;
-
-      for (let s = 0; s < stepsPerBar; s++) {
-        // Probability of a note on this step
-        const noteProb = styleA === 'jazz' ? 0.45 : (styleA === 'electronic' ? 0.65 : 0.55);
-        if (Math.random() > noteProb) continue;
-
-        // At the start of a phrase (or occasionally), gravitate to a chord tone
-        // nearby in the ladder — gives harmonic grounding without big leaps.
-        if (s === 0 || Math.random() < 0.3) {
-          const chordClasses = chord.notes.map(n => ((n % 12) + 12) % 12);
-          let bestIdx = ladderIdx, bestDist = Infinity;
-          const searchRadius = 7;
-          for (let i = Math.max(0, ladderIdx - searchRadius); i < Math.min(scaleLadder.length, ladderIdx + searchRadius); i++) {
-            if (chordClasses.includes(((scaleLadder[i] % 12) + 12) % 12)) {
-              const d = Math.abs(i - ladderIdx);
-              if (d < bestDist) { bestDist = d; bestIdx = i; }
-            }
-          }
-          ladderIdx = bestIdx;
-        } else {
-          // Stepwise motion: move 1-2 scale degrees, weighted toward small steps
-          const moves = [-2, -1, -1, -1, 1, 1, 1, 2];
-          const move = moves[Math.floor(Math.random() * moves.length)];
-          ladderIdx = Math.min(scaleLadder.length - 1, Math.max(0, ladderIdx + move));
-        }
-
-        let note = scaleLadder[ladderIdx];
-
-        // Jazz: add occasional blue note
-        if (styleA === 'jazz' && Math.random() < 0.08) note += 1;
-
-        const tick = bar * PPQ * 4 + Math.floor(s * PPQ * 4 / stepsPerBar);
-        const dur = (styleA === 'jazz' && Math.random() < 0.3) ? PPQ * 1.5 : PPQ * 0.8;
-
-        melodyNotes.push({
-          note,
-          startTick: tick,
-          durationTicks: dur,
-          velocity: 70 + Math.floor(Math.random() * 30),
-        });
-      }
-    }
-  }
+  // === Clamp melody into the user-configured range ===
+  melodyNotes = clampMelodyToRange(melodyNotes, melodyRange);
 
   // === Generate drum pattern ===
   const drumPattern = isHybrid
@@ -2961,6 +3181,9 @@ function applyChordText() {
   }
   composition.chords = chordsFromParsedBars(bars, composition.bars);
   regenBass();
+  const lockMelodyEl = document.getElementById('lockMelody');
+  const melodyWasRegenerated = !(lockMelodyEl && lockMelodyEl.checked);
+  if (melodyWasRegenerated) regenMelody();
   buildArrangementView();
   syncChordTextInput();
   const note = bars.length < composition.bars
@@ -2968,7 +3191,7 @@ function applyChordText() {
     : '';
   setChordTextMsg(
     (errors.length ? `Skipped unrecognised: ${errors.join(', ')}. ` : '') +
-    `✓ Applied ${bars.length} bar${bars.length > 1 ? 's' : ''} and updated the bassline.${note}`,
+    `✓ Applied ${bars.length} bar${bars.length > 1 ? 's' : ''} and updated the bassline${melodyWasRegenerated ? ' and melody' : ''}.${note}`,
     errors.length ? '#ffaa00' : '#7fff7f'
   );
 }
@@ -3061,6 +3284,18 @@ function regenBass() {
   }
 
   composition.bass = bassNotes;
+}
+
+// Regenerate the melody to match the current chords (pitch classes derived
+// from composition.chords, whatever they currently are — typed, edited, etc.)
+function regenMelody() {
+  if (!composition) return;
+  const importedMelody = importedMidiNotes && importedMidiNotes.length > 0 ? importedMidiNotes : null;
+  const range = getMelodyRange();
+  composition.melody = clampMelodyToRange(
+    generateMelodyForChords(composition.chords, composition.bars, composition.styleA, importedMelody, range),
+    range
+  );
 }
 
 // ================================================================
@@ -3519,6 +3754,7 @@ document.getElementById('melodyInst').addEventListener('change', (e) => {
     chord:  getInstrumentProfile('chord'),
     bass:   getInstrumentProfile('bass'),
   };
+  if (useSoundfonts) preloadSoundfontForTrack('melody');
 });
 document.getElementById('chordInst').addEventListener('change', (e) => {
   currentInstruments.chord = e.target.value;
@@ -3527,6 +3763,7 @@ document.getElementById('chordInst').addEventListener('change', (e) => {
     chord:  getInstrumentProfile('chord'),
     bass:   getInstrumentProfile('bass'),
   };
+  if (useSoundfonts) preloadSoundfontForTrack('chord');
 });
 // Live tempo control — apply immediately to the current composition and
 // playback without regenerating melody/chords/drums.
@@ -3536,6 +3773,40 @@ document.getElementById('bpmInput').addEventListener('input', (e) => {
   if (composition) composition.bpm = Math.max(40, Math.min(240, newBpm));
 });
 
+// ===== MELODY RANGE (top bar) =====
+// Populate low/high note selects from C1 to C8, using this app's octave
+// numbering (C4 = MIDI 48, matching the chord/bass generation elsewhere).
+function populateRangeSelects() {
+  const lowEl = document.getElementById('rangeLowSelect');
+  const highEl = document.getElementById('rangeHighSelect');
+  if (!lowEl || !highEl) return;
+  let optionsHtml = '';
+  for (let midi = 24; midi <= 96; midi++) {
+    const pc = ((midi % 12) + 12) % 12;
+    const oct = Math.floor(midi / 12);
+    optionsHtml += `<option value="${midi}">${NOTE_NAMES[pc]}${oct}</option>`;
+  }
+  lowEl.innerHTML = optionsHtml;
+  highEl.innerHTML = optionsHtml;
+  lowEl.value = '48';  // C4
+  highEl.value = '72'; // C6
+}
+populateRangeSelects();
+
+function onRangeChange() {
+  const lowEl = document.getElementById('rangeLowSelect');
+  const highEl = document.getElementById('rangeHighSelect');
+  // Keep low <= high in the UI itself
+  if (parseInt(lowEl.value) > parseInt(highEl.value)) highEl.value = lowEl.value;
+  if (composition) {
+    composition.melody = clampMelodyToRange(composition.melody, getMelodyRange());
+    buildSequencerGrid();
+    buildArrangementView();
+  }
+}
+document.getElementById('rangeLowSelect').addEventListener('change', onRangeChange);
+document.getElementById('rangeHighSelect').addEventListener('change', onRangeChange);
+
 document.getElementById('bassInst').addEventListener('change', (e) => {
   currentInstruments.bass = e.target.value;
   if (composition) composition.profiles = {
@@ -3543,6 +3814,29 @@ document.getElementById('bassInst').addEventListener('change', (e) => {
     chord:  getInstrumentProfile('chord'),
     bass:   getInstrumentProfile('bass'),
   };
+  if (useSoundfonts) preloadSoundfontForTrack('bass');
+});
+
+// SoundFonts toggle — preload samples for the current instrument selection;
+// automatic fallback to the synth engine happens per-note inside playNote()
+// if a sample can't be fetched (e.g. no connection).
+document.getElementById('useSoundfonts').addEventListener('change', (e) => {
+  useSoundfonts = e.target.checked;
+  const statusEl = document.getElementById('soundfontStatus');
+  if (!useSoundfonts) {
+    if (statusEl) statusEl.textContent = '';
+    return;
+  }
+  soundfontUnavailable = false;
+  if (statusEl) statusEl.textContent = 'Loading samples…';
+  ensureAudioRunning();
+  preloadAllSoundfonts().then(() => {
+    if (!statusEl) return;
+    statusEl.textContent = soundfontUnavailable
+      ? '⚠ No connection — using synth engine instead.'
+      : '✓ Sampled instruments loaded.';
+    statusEl.style.color = soundfontUnavailable ? '#ffaa00' : '#7fff7f';
+  });
 });
 
 // Arpeggiator — arpMode/arpRate are read live in scheduleStep, no extra wiring needed.
