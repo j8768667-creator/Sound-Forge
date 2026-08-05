@@ -237,6 +237,14 @@ canvas { display: block; touch-action: none; }
     </select>
   </div>
 
+  <!-- Melody Range -->
+  <div style="display:flex;align-items:center;gap:4px;white-space:nowrap;">
+    <span style="font-size:11px;color:#666;font-weight:600;">RANGE</span>
+    <select id="melodyLow" style="width:auto;min-width:58px;"></select>
+    <span style="font-size:11px;color:#555;">–</span>
+    <select id="melodyHigh" style="width:auto;min-width:58px;"></select>
+  </div>
+
   <!-- BPM -->
   <div style="display:flex;align-items:center;gap:4px;white-space:nowrap;">
     <span style="font-size:11px;color:#666;font-weight:600;">BPM</span>
@@ -415,34 +423,6 @@ canvas { display: block; touch-action: none; }
           <div style="flex:1;"></div>
           <button id="chordApplyBtn" class="btn btn-primary touch-target" style="min-width:auto;padding:4px 14px;font-size:12px;">↻ Regen Bass</button>
         </div>
-
-        <!-- Text chord entry -->
-        <div style="margin-bottom:12px;padding:10px 12px;background:#0d0d14;border:1px solid #1a1a2e;border-radius:8px;">
-          <div style="font-size:11px;font-weight:700;color:#aaa;margin-bottom:6px;">Enter progression as text</div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-            <input id="chordTextInput" type="text" placeholder="Cmaj7 | Am7 | Dm7 | G7" style="flex:1;min-width:180px;font-family:ui-monospace,monospace;">
-            <button id="chordTextApply" class="btn btn-primary touch-target" style="min-width:auto;padding:4px 14px;font-size:12px;">Apply Chords</button>
-            <button id="chordTextRead" class="btn touch-target" style="min-width:auto;padding:4px 12px;font-size:12px;">⤵ Read Current</button>
-          </div>
-          <div id="chordTextMsg" style="margin-top:6px;font-size:11px;color:#555;line-height:1.5;">
-            Separate bars with a space, comma or <strong style="color:#888;">|</strong>. Use <strong style="color:#888;">+</strong> to split a bar (e.g. <code>C+G</code>). Supports C, Cm, C7, Cmaj7, Cm7, Cm7b5, Cdim, Caug, Csus4, Cadd9, C9, Cm9, C6/9…
-          </div>
-        </div>
-
-        <!-- Locks -->
-        <div style="margin-bottom:12px;padding:10px 12px;background:#0d0d14;border:1px solid #1a1a2e;border-radius:8px;">
-          <div style="font-size:11px;font-weight:700;color:#aaa;margin-bottom:6px;">Lock on regenerate</div>
-          <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:center;font-size:12px;color:#bbb;">
-            <label class="touch-target" style="display:flex;align-items:center;gap:6px;cursor:pointer;">
-              <input id="lockChords" type="checkbox" style="width:18px;height:18px;min-height:0;"> 🔒 Chords
-            </label>
-            <label class="touch-target" style="display:flex;align-items:center;gap:6px;cursor:pointer;">
-              <input id="lockMelody" type="checkbox" style="width:18px;height:18px;min-height:0;"> 🔒 Melody
-            </label>
-            <span style="font-size:11px;color:#555;">Locked parts are kept exactly as they are when you press Generate.</span>
-          </div>
-        </div>
-
         <div id="chordEditorView" style="font-size:12px;color:#888;"></div>
         <div id="arrangementView" style="display:none;"></div>
       </div>
@@ -471,6 +451,12 @@ canvas { display: block; touch-action: none; }
         <optgroup label="Bass"><option value="subBass" selected>Sub Bass</option><option value="synthBass">Synth Bass</option><option value="acousticBass">Acoustic Bass</option></optgroup>
         <optgroup label="Other"><option value="guitar">Guitar (low)</option><option value="sawLead">Saw Lead (low)</option><option value="organ">Organ (low)</option></optgroup>
       </select>
+      <div style="border-top:1px solid #1a1a24;margin:8px 0 10px;"></div>
+      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+        <input type="checkbox" id="soundfontToggle" style="width:16px;height:16px;accent-color:var(--accent);">
+        <span style="font-size:12px;color:#aaa;font-weight:600;">Use SoundFonts</span>
+      </label>
+      <div id="sfStatus" style="font-size:10px;color:#555;margin-top:4px;min-height:14px;"></div>
     </div>
     <div class="panel">
       <div class="panel-title">🎛 Arpeggiator</div>
@@ -837,6 +823,128 @@ const STYLE_INSTRUMENTS = {
   funk:{ melody:'synthLead', chord:'organ', bass:'synthBass' },
 };
 let currentInstruments = { melody:'synthLead', chord:'synthPad', bass:'subBass' };
+
+// ================================================================
+// SOUNDFONT ENGINE (FluidR3 GM via gleitz CDN, routed through
+// the existing channel-strip mixer/EQ/effects)
+// ================================================================
+
+// Maps app instrument keys → FluidR3 GM folder names on the CDN
+const SF_GM_MAP = {
+  piano:        'acoustic_grand_piano',
+  epiano:       'electric_piano_1',
+  organ:        'drawbar_organ',
+  clavinet:     'clavinet',
+  harpsichord:  'harpsichord',
+  musicBox:     'music_box',
+  synthLead:    'lead_2_sawtooth',
+  sawLead:      'lead_2_sawtooth',
+  synthPad:     'pad_2_warm',
+  synthPluck:   'lead_3_calliope',
+  fmBell:       'tubular_bells',
+  guitar:       'acoustic_guitar_nylon',
+  flute:        'flute',
+  strings:      'string_ensemble_1',
+  marimba:      'marimba',
+  trumpet:      'trumpet',
+  saxophone:    'alto_sax',
+  subBass:      'electric_bass_finger',
+  synthBass:    'synth_bass_1',
+  acousticBass: 'contrabass',
+};
+
+// CDN uses flat notation: C, Db, D, Eb, E, F, Gb, G, Ab, A, Bb, B
+const SF_NOTE_FLAT = ['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
+
+function midiToSFNoteName(midi) {
+  const oct = Math.floor(midi / 12) - 1; // MIDI 60 = C4
+  return SF_NOTE_FLAT[midi % 12] + oct;
+}
+
+let soundfontEnabled = false;
+const SF_BUFFERS = {};   // 'instKey:midi' → AudioBuffer
+const SF_LOADING = {};   // 'instKey:midi' → Promise
+
+async function loadSFBuffer(instKey, midi) {
+  const key = instKey + ':' + midi;
+  if (SF_BUFFERS[key]) return SF_BUFFERS[key];
+  if (SF_LOADING[key]) return SF_LOADING[key];
+  const gmName = SF_GM_MAP[instKey];
+  if (!gmName || !actx) return null;
+  const noteName = midiToSFNoteName(midi);
+  const url = `https://gleitz.github.io/midi-js-soundfonts/FluidR3_GM/${gmName}-mp3/${noteName}.mp3`;
+  SF_LOADING[key] = fetch(url)
+    .then(r => { if (!r.ok) throw new Error('404'); return r.arrayBuffer(); })
+    .then(buf => actx.decodeAudioData(buf))
+    .then(decoded => { SF_BUFFERS[key] = decoded; delete SF_LOADING[key]; return decoded; })
+    .catch(() => { delete SF_LOADING[key]; return null; });
+  return SF_LOADING[key];
+}
+
+// Find nearest cached sample within ±6 semitones; returns {buf, semitones} or null
+function nearestSFBuffer(instKey, midi) {
+  for (let d = 0; d <= 6; d++) {
+    const up = SF_BUFFERS[instKey + ':' + (midi + d)];
+    if (up) return { buf: up, semitones: -d };
+    if (d > 0) {
+      const dn = SF_BUFFERS[instKey + ':' + (midi - d)];
+      if (dn) return { buf: dn, semitones: d };
+    }
+  }
+  return null;
+}
+
+// Play a note using a SoundFont sample, routed through the channel strip
+function playSFNote(instKey, midi, time, duration, velocity, trackType) {
+  ensureAudioRunning();
+  const ch = channelNodes[trackType] || channelNodes.melody;
+  const vel = (velocity || 90) / 127;
+  const nearest = nearestSFBuffer(instKey, midi);
+  if (!nearest) return false; // no sample cached yet — caller falls back to synth
+  const profile = INSTRUMENTS[instKey] || INSTRUMENTS.synthLead;
+  const src = actx.createBufferSource();
+  src.buffer = nearest.buf;
+  src.playbackRate.value = Math.pow(2, nearest.semitones / 12);
+  const gain = actx.createGain();
+  const a = profile.attack, d2 = profile.decay, s = profile.sustain, r = profile.release;
+  const dur = Math.max(0.05, duration);
+  const peakGain = vel * (profile.gain || 0.15) * 1.4; // SF samples are quieter; compensate
+  gain.gain.setValueAtTime(0.0001, time);
+  gain.gain.linearRampToValueAtTime(peakGain, time + a);
+  gain.gain.linearRampToValueAtTime(peakGain * s, time + a + d2);
+  if (dur > a + d2) gain.gain.setValueAtTime(peakGain * s, time + dur);
+  else gain.gain.setValueAtTime(peakGain * s, time + a + d2);
+  gain.gain.exponentialRampToValueAtTime(0.0001, time + dur + r);
+  src.connect(gain);
+  gain.connect(ch.gain); // through channel strip → effects
+  src.start(time);
+  src.stop(time + dur + r + 0.1);
+  activeNodes.add(src);
+  src.onended = () => activeNodes.delete(src);
+  return true;
+}
+
+// Pre-warm samples for current instruments across the melody range
+async function prewarmSoundfonts() {
+  if (!soundfontEnabled) return;
+  const sfStatus = document.getElementById('sfStatus');
+  if (sfStatus) sfStatus.textContent = 'Loading samples…';
+  ensureAudioRunning();
+  const instKeys = [
+    currentInstruments.melody,
+    currentInstruments.chord,
+    currentInstruments.bass,
+  ];
+  // Load every 3 semitones C2–C7 for coverage; pitch-shift fills the gaps
+  const promises = [];
+  for (const instKey of instKeys) {
+    for (let midi = 36; midi <= 96; midi += 3) {
+      promises.push(loadSFBuffer(instKey, midi));
+    }
+  }
+  await Promise.allSettled(promises);
+  if (sfStatus) sfStatus.textContent = Object.keys(SF_BUFFERS).length + ' samples ready';
+}
 function getInstrumentProfile(trackType) {
   const instName = currentInstruments[trackType] || 'synthLead';
   const base = INSTRUMENTS[instName] || INSTRUMENTS.synthLead;
@@ -1388,8 +1496,15 @@ window.addEventListener('focus', () => { if (actx && actx.state === 'suspended')
 function midiToFreq(midi) { return 440 * Math.pow(2, (midi - 69) / 12); }
 
 // Play a note using an instrument from the INSTRUMENT library.
-// Supports 3 oscillators, filter envelope, and per-instrument Q for richer timbres.
+// If SoundFonts are enabled and a sample is cached, uses the SF engine;
+// otherwise falls back to the oscillator synth (seamless in both paths).
 function playNote(midi, time, duration, velocity, trackType, profile) {
+  // SoundFont path — use cached sample if available, fall back to synth silently
+  if (soundfontEnabled) {
+    const instKey = currentInstruments[trackType] || 'synthLead';
+    if (playSFNote(instKey, midi, time, duration, velocity, trackType)) return;
+    // Sample not loaded yet — fall through to synth so no note is dropped
+  }
   ensureAudioRunning();
   const freq = midiToFreq(midi);
   const ch = channelNodes[trackType] || channelNodes.melody;
@@ -1655,7 +1770,7 @@ function getScaleNotes(key, scaleName) {
   return SCALES[scaleName].map(iv => root + iv);
 }
 
-function generateComposition(styleA, styleB, key, scaleName, bpm, bars, importedNotes, wavInfluence, locks) {
+function generateComposition(styleA, styleB, key, scaleName, bpm, bars, importedNotes, wavInfluence) {
   const scaleNotes = getScaleNotes(key, scaleName);
   const isHybrid = styleB && styleB !== styleA;
 
@@ -1686,28 +1801,24 @@ function generateComposition(styleA, styleB, key, scaleName, bpm, bars, imported
   };
 
   // === Generate chord progression ===
-  let chords = [];
-  if (locks && locks.chords && locks.chords.length) {
-    // Locked: reuse the existing progression exactly (tiled/trimmed to bar count)
-    chords = tileChordsToBars(locks.chords, bars);
-  } else {
-    for (let bar = 0; bar < bars; bar++) {
-      const degree = progression[bar % progression.length];
-      const rootNote = scaleNotes[degree % scaleNotes.length] + 48; // octave 4
-      const chordType = chordPrefs[degree % chordPrefs.length];
-      const chordIntervals = CHORDS[chordType] || CHORDS.maj;
-      // Voice chords with spread: root lower, upper notes up an octave
-      // This prevents the dense midrange buildup that makes chords muddy
-      const chordNotes = chordIntervals.map((iv, i) => {
-        if (i === 0) return rootNote;           // root stays in octave 4
-        if (i === 1) return rootNote + iv;      // 3rd in same octave
-        return rootNote + iv + 12;              // 7th, 9th up an octave for clarity
-      });
-      chords.push({
-        bar, root: rootNote, type: chordType, notes: chordNotes,
-        startTick: bar * PPQ * 4, durationTicks: PPQ * 4,
-      });
-    }
+  const chords = [];
+  const chordsPerBar = 1; // 1 chord per bar
+  for (let bar = 0; bar < bars; bar++) {
+    const degree = progression[bar % progression.length];
+    const rootNote = scaleNotes[degree % scaleNotes.length] + 48; // octave 4
+    const chordType = chordPrefs[degree % chordPrefs.length];
+    const chordIntervals = CHORDS[chordType] || CHORDS.maj;
+    // Voice chords with spread: root lower, upper notes up an octave
+    // This prevents the dense midrange buildup that makes chords muddy
+    const chordNotes = chordIntervals.map((iv, i) => {
+      if (i === 0) return rootNote;           // root stays in octave 4
+      if (i === 1) return rootNote + iv;      // 3rd in same octave
+      return rootNote + iv + 12;              // 7th, 9th up an octave for clarity
+    });
+    chords.push({
+      bar, root: rootNote, type: chordType, notes: chordNotes,
+      startTick: bar * PPQ * 4, durationTicks: PPQ * 4,
+    });
   }
 
   // === Generate bassline ===
@@ -1765,14 +1876,44 @@ function generateComposition(styleA, styleB, key, scaleName, bpm, bars, imported
         const src = importedMelody[srcIdx];
         if (Math.random() < 0.08) continue; // occasional rest for rhythmic variety
         let note = src.note + octaveShift;
-        while (note > 84) note -= 12;
-        while (note < 60) note += 12;
-        // Snap to scale
-        let closest = scaleNotes[0], minDist = 99;
-        for (const sn of scaleNotes) {
-          const candidate = sn + Math.floor(note / 12) * 12;
-          if (Math.abs(candidate - note) < minDist) { minDist = Math.abs(candidate - note); closest = candidate; }
+        // Fold into the user's melody range — bounded, guaranteed to terminate.
+        // Finds the octave-transposition of the pitch class closest to mid-range;
+        // clamps to range if no exact pitch-class match exists inside it.
+        const _impLow  = document.getElementById('melodyLow')  ? parseInt(document.getElementById('melodyLow').value)  : 60;
+        const _impHigh = document.getElementById('melodyHigh') ? parseInt(document.getElementById('melodyHigh').value) : 84;
+        {
+          const pc = ((note % 12) + 12) % 12;
+          const midRange = (_impLow + _impHigh) / 2;
+          let best = note, bestDist = Infinity;
+          for (let oct = 0; oct <= 10; oct++) {
+            const candidate = pc + oct * 12;
+            if (candidate >= _impLow && candidate <= _impHigh) {
+              const d = Math.abs(candidate - midRange);
+              if (d < bestDist) { bestDist = d; best = candidate; }
+            }
+          }
+          note = bestDist < Infinity ? best : Math.max(_impLow, Math.min(_impHigh, note));
         }
+        // Snap to chord-derived pitch classes (not just the global scale).
+        // Only consider candidates that fall within [_impLow, _impHigh] so the
+        // snap step never undoes the range fold above. A final clamp provides
+        // a hard guarantee even when no in-range candidate exists.
+        const _impPCs = [...new Set(chords.flatMap(c => c.notes.map(n => ((n % 12) + 12) % 12)))];
+        const _impPCsFallback = scaleNotes.map(n => ((n % 12) + 12) % 12);
+        const _snapPCs = _impPCs.length >= 3 ? _impPCs : _impPCsFallback;
+        let closest = note, minDist = 99;
+        for (const pc of _snapPCs) {
+          // Check every octave transposition of this PC that lies within range
+          for (let oct = 0; oct <= 10; oct++) {
+            const candidate = pc + oct * 12;
+            if (candidate >= _impLow && candidate <= _impHigh) {
+              const d = Math.abs(candidate - note);
+              if (d < minDist) { minDist = d; closest = candidate; }
+            }
+          }
+        }
+        // Hard clamp: guarantees note is always inside the selected range
+        closest = Math.max(_impLow, Math.min(_impHigh, closest));
         melodyNotes.push({
           note: closest,
           startTick: bar * PPQ * 4 + i * PPQ / 2,
@@ -1782,14 +1923,42 @@ function generateComposition(styleA, styleB, key, scaleName, bpm, bars, imported
       }
     }
   } else {
-    // Algorithmic melody: smooth stepwise contour anchored to chord tones,
-    // instead of picking fully random pitches (which sounded jumpy/atonal).
-    // Build a scale "ladder" — all scale-degree pitches from octave 3 to 7,
-    // sorted ascending — so we can move by scale STEPS, not random leaps.
-    const scaleClasses = [...new Set(scaleNotes.map(n => ((n % 12) + 12) % 12))].sort((a, b) => a - b);
+    // Algorithmic melody: smooth stepwise contour anchored to chord tones.
+    // Pitch-class set is derived from the ACTUAL chords (covers user-typed
+    // progressions in any key, including ones with chromatic extensions).
+    const chordPCs = [...new Set(chords.flatMap(c => c.notes.map(n => ((n % 12) + 12) % 12)))].sort((a, b) => a - b);
+    // Fall back to scale if chord analysis yields fewer than 3 PCs
+    const scaleClasses = chordPCs.length >= 3
+      ? chordPCs
+      : [...new Set(scaleNotes.map(n => ((n % 12) + 12) % 12))].sort((a, b) => a - b);
+
+    // Read melody range from UI controls (defaults C4=60, C6=84)
+    const _mlEl = document.getElementById('melodyLow');
+    const _mhEl = document.getElementById('melodyHigh');
+    const melodyLow  = _mlEl  ? parseInt(_mlEl.value)  : 60;
+    const melodyHigh = _mhEl ? parseInt(_mhEl.value) : 84;
+    const melodyMid  = Math.round((melodyLow + melodyHigh) / 2);
+
+    // Build the scale ladder constrained to the user's range
     const scaleLadder = [];
-    for (let oct = 3; oct <= 7; oct++) for (const pc of scaleClasses) scaleLadder.push(pc + oct * 12);
+    for (let oct = 0; oct <= 10; oct++) {
+      for (const pc of scaleClasses) {
+        const n = pc + oct * 12;
+        if (n >= melodyLow && n <= melodyHigh) scaleLadder.push(n);
+      }
+    }
     scaleLadder.sort((a, b) => a - b);
+    // Safety: if range is too narrow, widen by one octave each side
+    if (scaleLadder.length < 4) {
+      for (let oct = 0; oct <= 10; oct++) {
+        for (const pc of scaleClasses) {
+          const n = pc + oct * 12;
+          if (n >= melodyLow - 12 && n <= melodyHigh + 12 && !scaleLadder.includes(n)) scaleLadder.push(n);
+        }
+      }
+      scaleLadder.sort((a, b) => a - b);
+    }
+
     function nearestLadderIdx(pitch) {
       let idx = 0, best = Infinity;
       for (let i = 0; i < scaleLadder.length; i++) {
@@ -1799,7 +1968,7 @@ function generateComposition(styleA, styleB, key, scaleName, bpm, bars, imported
       return idx;
     }
 
-    let ladderIdx = nearestLadderIdx(72); // start around C5-ish register
+    let ladderIdx = nearestLadderIdx(melodyMid); // start at mid-range, not always C5
 
     for (let bar = 0; bar < bars; bar++) {
       const chord = chords[bar];
@@ -1859,13 +2028,6 @@ function generateComposition(styleA, styleB, key, scaleName, bpm, bars, imported
   if (wavInfluence && wavInfluence.bpm > 60 && wavInfluence.bpm < 200) {
     const influenceAmount = parseInt(document.getElementById('wavInfluence')?.value || 50) / 100;
     effectiveBpm = Math.round(bpm * (1 - influenceAmount) + wavInfluence.bpm * influenceAmount);
-  }
-
-  // === Locked melody: keep the previous melody exactly (tiled/trimmed to bars) ===
-  if (locks && locks.melody && locks.melody.length) {
-    const tiled = tileNotesToBars(locks.melody, bars);
-    melodyNotes.length = 0;
-    for (const n of tiled) melodyNotes.push(n);
   }
 
   // Swing factor
@@ -2754,9 +2916,6 @@ function buildArrangementView() {
   help.style.cssText = 'margin-top:14px;font-size:11px;color:#555;line-height:1.6;';
   help.innerHTML = 'Split divides a bar into two chords (beats 1-2 and 3-4). After changing chords, press <strong style="color:#aaa;">↻ Regen Bass</strong> to update the bassline to match.';
   view.appendChild(help);
-
-  // Keep the text field in sync with the editor
-  syncChordTextInput();
 }
 
 // Re-voice a chord given a root and type — same voicing logic as generateComposition
@@ -2767,210 +2926,6 @@ function revoiceChord(root, type) {
     if (i === 1) return root + iv;
     return root + iv + 12;
   });
-}
-
-// ================================================================
-// 11b. TEXT CHORD ENTRY + PART LOCKING
-// ================================================================
-
-const ROOT_NAMES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
-const PITCH_CLASSES = { c:0, 'c#':1, db:1, d:2, 'd#':3, eb:3, e:4, 'e#':5, fb:4, f:5, 'f#':6, gb:6, g:7, 'g#':8, ab:8, a:9, 'a#':10, bb:10, b:11, 'b#':0, cb:11 };
-
-// Chord-quality aliases -> keys of CHORDS
-const QUALITY_ALIASES = {
-  '': 'maj', 'maj': 'maj', 'major': 'maj', 'M': 'maj',
-  'm': 'min', 'min': 'min', 'minor': 'min', '-': 'min',
-  'dim': 'dim', 'o': 'dim', '°': 'dim',
-  'aug': 'aug', '+': 'aug',
-  'sus': 'sus4', 'sus4': 'sus4', 'sus2': 'sus2',
-  'maj7': 'maj7', 'M7': 'maj7', 'ma7': 'maj7', '△7': 'maj7',
-  '7': 'dom7', 'dom7': 'dom7',
-  'm7': 'min7', 'min7': 'min7', '-7': 'min7',
-  'm7b5': 'min7b5', 'min7b5': 'min7b5', 'ø': 'min7b5', 'ø7': 'min7b5', 'halfdim': 'min7b5',
-  'dim7': 'dim7', 'o7': 'dim7', '°7': 'dim7',
-  'mmaj7': 'minMaj7', 'mM7': 'minMaj7', 'minmaj7': 'minMaj7',
-  'maj9': 'maj9', 'M9': 'maj9',
-  '9': 'dom9', 'dom9': 'dom9',
-  'm9': 'min9', 'min9': 'min9', '-9': 'min9',
-  'm11': 'min11', 'min11': 'min11',
-  'maj11': 'maj11', 'M11': 'maj11', '11': 'maj11',
-  'add9': 'add9', '2': 'add9',
-  '6/9': 'six9', '69': 'six9', 'six9': 'six9', '6': 'add9',
-};
-
-function chordTypeFromSuffix(suffix) {
-  if (QUALITY_ALIASES[suffix] !== undefined) return QUALITY_ALIASES[suffix];
-  const lower = suffix.toLowerCase();
-  for (const key in QUALITY_ALIASES) {
-    if (key.toLowerCase() === lower) return QUALITY_ALIASES[key];
-  }
-  if (CHORDS[suffix]) return suffix;
-  return null;
-}
-
-// Parse one chord symbol like "Cmaj7" -> { root, type } (root in MIDI octave 4)
-function parseChordSymbol(sym) {
-  const token = sym.trim();
-  if (!token) return null;
-  const m = token.match(/^([A-Ga-g])([#b♯♭]?)(.*)$/);
-  if (!m) return null;
-  const letter = (m[1] + (m[2] === '♯' ? '#' : m[2] === '♭' ? 'b' : m[2])).toLowerCase();
-  const pc = PITCH_CLASSES[letter];
-  if (pc === undefined) return null;
-  const type = chordTypeFromSuffix(m[3].trim());
-  if (type === null) return null;
-  const root = 48 + pc;
-  return { root, type };
-}
-
-// Parse a full progression string. Bars separated by | , or whitespace; "+" splits a bar.
-function parseChordString(text) {
-  const bars = [];
-  const errors = [];
-  const tokens = String(text).split(/[|,\s]+/).filter(Boolean);
-  for (const tok of tokens) {
-    const halves = tok.split('+').filter(Boolean);
-    const parsed = [];
-    for (const h of halves) {
-      const c = parseChordSymbol(h);
-      if (!c) { errors.push(h); continue; }
-      parsed.push(c);
-    }
-    if (parsed.length) bars.push(parsed);
-  }
-  return { bars, errors };
-}
-
-// Turn parsed bars into chord objects for the composition
-function chordsFromParsedBars(parsedBars, totalBars) {
-  const chords = [];
-  for (let bar = 0; bar < totalBars; bar++) {
-    const group = parsedBars[bar % parsedBars.length];
-    const barTick = bar * PPQ * 4;
-    if (group.length === 1) {
-      chords.push({
-        bar, root: group[0].root, type: group[0].type,
-        notes: revoiceChord(group[0].root, group[0].type),
-        startTick: barTick, durationTicks: PPQ * 4,
-      });
-    } else {
-      const dur = (PPQ * 4) / group.length;
-      group.forEach((g, i) => {
-        chords.push({
-          bar, root: g.root, type: g.type,
-          notes: revoiceChord(g.root, g.type),
-          startTick: barTick + Math.round(i * dur), durationTicks: Math.round(dur),
-        });
-      });
-    }
-  }
-  return chords;
-}
-
-// Repeat/trim an existing chord list to a new bar count (keeps splits intact)
-function tileChordsToBars(srcChords, totalBars) {
-  const byBar = {};
-  const barKeys = [];
-  for (const c of srcChords) {
-    const b = c.bar !== undefined ? c.bar : Math.floor(c.startTick / (PPQ * 4));
-    if (!byBar[b]) { byBar[b] = []; barKeys.push(b); }
-    byBar[b].push(c);
-  }
-  barKeys.sort((a, b) => a - b);
-  if (!barKeys.length) return [];
-  const out = [];
-  for (let bar = 0; bar < totalBars; bar++) {
-    const group = byBar[barKeys[bar % barKeys.length]];
-    const srcBarTick = (barKeys[bar % barKeys.length]) * PPQ * 4;
-    for (const c of group) {
-      out.push({
-        bar, root: c.root, type: c.type, notes: c.notes.slice(),
-        startTick: bar * PPQ * 4 + (c.startTick - srcBarTick),
-        durationTicks: c.durationTicks,
-      });
-    }
-  }
-  out.sort((a, b) => a.startTick - b.startTick);
-  return out;
-}
-
-// Repeat/trim a note list (melody) to a new bar count
-function tileNotesToBars(srcNotes, totalBars) {
-  if (!srcNotes.length) return [];
-  const srcBars = Math.max(1, Math.ceil(Math.max(...srcNotes.map(n => n.startTick + 1)) / (PPQ * 4)));
-  const out = [];
-  for (let block = 0; block * srcBars < totalBars; block++) {
-    const offset = block * srcBars * PPQ * 4;
-    for (const n of srcNotes) {
-      const startTick = n.startTick + offset;
-      if (startTick >= totalBars * PPQ * 4) continue;
-      out.push({ ...n, startTick });
-    }
-  }
-  out.sort((a, b) => a.startTick - b.startTick);
-  return out;
-}
-
-// Human-readable chord symbol
-const SYMBOL_SUFFIX = {
-  maj: '', min: 'm', dom7: '7', min7: 'm7', maj7: 'maj7', min7b5: 'm7b5',
-  minMaj7: 'mMaj7', dom9: '9', min9: 'm9', maj9: 'maj9', min11: 'm11', maj11: 'maj11',
-  six9: '6/9', add9: 'add9', sus2: 'sus2', sus4: 'sus4', dim: 'dim', dim7: 'dim7', aug: 'aug',
-};
-function chordSymbol(c) {
-  const suffix = SYMBOL_SUFFIX[c.type] !== undefined ? SYMBOL_SUFFIX[c.type] : c.type;
-  return ROOT_NAMES[((c.root % 12) + 12) % 12] + suffix;
-}
-
-// Current progression as a text string
-function compositionChordString() {
-  if (!composition) return '';
-  const byBar = {};
-  for (const c of composition.chords) {
-    const b = c.bar !== undefined ? c.bar : Math.floor(c.startTick / (PPQ * 4));
-    if (!byBar[b]) byBar[b] = [];
-    byBar[b].push(c);
-  }
-  const parts = [];
-  for (let b = 0; b < composition.bars; b++) {
-    const group = (byBar[b] || []).slice().sort((x, y) => x.startTick - y.startTick);
-    if (!group.length) continue;
-    parts.push(group.map(chordSymbol).join('+'));
-  }
-  return parts.join(' | ');
-}
-
-function syncChordTextInput() {
-  const input = document.getElementById('chordTextInput');
-  if (input) input.value = compositionChordString();
-}
-
-function setChordTextMsg(msg, color) {
-  const el = document.getElementById('chordTextMsg');
-  if (el) { el.innerHTML = msg; el.style.color = color || '#555'; }
-}
-
-// Apply the text field to the composition
-function applyChordText() {
-  if (!composition) { setChordTextMsg('Generate a composition first.', '#ff6b6b'); return; }
-  const input = document.getElementById('chordTextInput');
-  const { bars, errors } = parseChordString(input.value);
-  if (!bars.length) {
-    setChordTextMsg('Could not read any chords. Try something like <code>Cmaj7 | Am7 | Dm7 | G7</code>.', '#ff6b6b');
-    return;
-  }
-  composition.chords = chordsFromParsedBars(bars, composition.bars);
-  regenBass();
-  buildArrangementView();
-  syncChordTextInput();
-  const note = bars.length < composition.bars
-    ? ` Looped ${bars.length} bar${bars.length > 1 ? 's' : ''} across ${composition.bars} bars.`
-    : '';
-  setChordTextMsg(
-    (errors.length ? `Skipped unrecognised: ${errors.join(', ')}. ` : '') +
-    `✓ Applied ${bars.length} bar${bars.length > 1 ? 's' : ''} and updated the bassline.${note}`,
-    errors.length ? '#ffaa00' : '#7fff7f'
-  );
 }
 
 // Split a bar into two chords
@@ -3350,22 +3305,12 @@ function generateAndRender() {
   const scale = document.getElementById('scaleSelect').value;
   const bpm = parseInt(document.getElementById('bpmInput').value);
 
-  // Locks: keep chords and/or melody from the current composition
-  const lockChordsEl = document.getElementById('lockChords');
-  const lockMelodyEl = document.getElementById('lockMelody');
-  const locks = {
-    chords: (composition && lockChordsEl && lockChordsEl.checked) ? composition.chords : null,
-    melody: (composition && lockMelodyEl && lockMelodyEl.checked) ? composition.melody : null,
-  };
-  const chordsWereLocked = !!(locks.chords && locks.chords.length);
-
-
-  composition = generateComposition(styleA, styleB, key, scale, bpm, currentBars, importedMidiNotes, wavInfluence, locks);
-  if (chordsWereLocked) regenBass(); // keep bass aligned with the locked (possibly split) chords
+  composition = generateComposition(styleA, styleB, key, scale, bpm, currentBars, importedMidiNotes, wavInfluence);
   buildSequencerGrid();
   buildArrangementView();
-  syncChordTextInput();
   document.getElementById('bpmInput').value = composition.bpm;
+  // Pre-warm SoundFont samples for the new composition (no-op if SF disabled)
+  prewarmSoundfonts();
 }
 
 // Auto-init on first user interaction (replaces splash screen)
@@ -3556,16 +3501,6 @@ document.getElementById('chordApplyBtn').addEventListener('click', () => {
   setTimeout(() => { btn.textContent = '↻ Regen Bass'; }, 1500);
 });
 
-// Chord editor — text entry
-document.getElementById('chordTextApply').addEventListener('click', applyChordText);
-document.getElementById('chordTextInput').addEventListener('keydown', (e) => {
-  if (e.key === 'Enter') { e.preventDefault(); applyChordText(); }
-});
-document.getElementById('chordTextRead').addEventListener('click', () => {
-  syncChordTextInput();
-  setChordTextMsg('Loaded the current progression into the field — edit it and press Apply Chords.', '#888');
-});
-
 // ===== MUTE / SOLO / SWING =====
 const trackMute = { melody:false, chord:false, bass:false, drums:false };
 const trackSolo = { melody:false, chord:false, bass:false, drums:false };
@@ -3700,6 +3635,60 @@ document.addEventListener('keydown', (e) => {
 
 // Init visualizer loop
 drawVisualizer();
+
+// ===== POPULATE MELODY RANGE SELECTS =====
+(function populateRangeSelects() {
+  const noteNames = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+  const lowSel  = document.getElementById('melodyLow');
+  const highSel = document.getElementById('melodyHigh');
+  if (!lowSel || !highSel) return;
+  // Low: C2 (36) – B5 (83)   High: C3 (48) – C8 (108)
+  for (let midi = 36; midi <= 83; midi++) {
+    const opt = document.createElement('option');
+    opt.value = midi;
+    const oct = Math.floor(midi / 12) - 1;
+    opt.textContent = noteNames[midi % 12] + oct;
+    if (midi === 60) opt.selected = true; // default C4
+    lowSel.appendChild(opt);
+  }
+  for (let midi = 48; midi <= 108; midi++) {
+    const opt = document.createElement('option');
+    opt.value = midi;
+    const oct = Math.floor(midi / 12) - 1;
+    opt.textContent = noteNames[midi % 12] + oct;
+    if (midi === 84) opt.selected = true; // default C6
+    highSel.appendChild(opt);
+  }
+  // Enforce a minimum gap of 12 semitones (one octave) so the
+  // melody range always has at least one complete octave to work with,
+  // preventing the bounded fold from running out of candidates.
+  lowSel.addEventListener('change', () => {
+    if (parseInt(highSel.value) - parseInt(lowSel.value) < 12) {
+      highSel.value = Math.min(108, parseInt(lowSel.value) + 12);
+    }
+  });
+  highSel.addEventListener('change', () => {
+    if (parseInt(highSel.value) - parseInt(lowSel.value) < 12) {
+      lowSel.value = Math.max(36, parseInt(highSel.value) - 12);
+    }
+  });
+})();
+
+// ===== SOUNDFONT TOGGLE =====
+document.getElementById('soundfontToggle').addEventListener('change', async (e) => {
+  soundfontEnabled = e.target.checked;
+  const sfStatus = document.getElementById('sfStatus');
+  if (soundfontEnabled) {
+    sfStatus.textContent = 'Initialising…';
+    // Ensure audio context is ready before loading samples
+    if (!actx) initAudio();
+    ensureAudioRunning();
+    await prewarmSoundfonts();
+  } else {
+    sfStatus.textContent = 'Synth engine active';
+    setTimeout(() => { if (sfStatus) sfStatus.textContent = ''; }, 1500);
+  }
+});
 
 </script>
 </body>
