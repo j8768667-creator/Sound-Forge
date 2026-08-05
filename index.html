@@ -470,7 +470,7 @@ canvas { display: block; touch-action: none; }
       <div class="section-label">Delay / Echo</div>
       <input type="range" id="delayMix" min="0" max="100" value="0">
       <div class="section-label" style="margin-top:8px;">Chorus</div>
-      <input type="range" id="chorusMix" min="0" max="100" value="0">
+      <input type="range" id="chorusMix" min="0" max="100" value="18">
       <div class="section-label" style="margin-top:8px;">Reverb</div>
       <input type="range" id="reverbMix" min="0" max="100" value="43">
       <div class="section-label" style="margin-top:8px;">Distortion</div>
@@ -1227,13 +1227,13 @@ function initAudio() {
 
   // Chorus — single modulated delay line (LFO on delayTime), mix controlled by Chorus slider
   chorusDelay = actx.createDelay(0.05);
-  chorusDelay.delayTime.value = 0.015;
+  chorusDelay.delayTime.value = 0.016;
   const chorusLFO = actx.createOscillator();
-  chorusLFO.type = 'sine'; chorusLFO.frequency.value = 0.8;
-  const chorusLFOGain = actx.createGain(); chorusLFOGain.gain.value = 0.004;
+  chorusLFO.type = 'sine'; chorusLFO.frequency.value = 0.7;
+  const chorusLFOGain = actx.createGain(); chorusLFOGain.gain.value = 0.006; // deeper sweep (was 0.004) — more audibly "chorus-y"
   chorusLFO.connect(chorusLFOGain); chorusLFOGain.connect(chorusDelay.delayTime);
   chorusLFO.start();
-  chorusWetNode = actx.createGain(); chorusWetNode.gain.value = 0.0; // 0 by default
+  chorusWetNode = actx.createGain(); chorusWetNode.gain.value = 0.135; // matches the slider's new default of 18% (18% * 0.75)
   chorusDelay.connect(chorusWetNode); chorusWetNode.connect(masterGain);
 
   // Distortion — waveshaper send, mix controlled by Distortion slider
@@ -1254,7 +1254,7 @@ function initAudio() {
   }
   phaserLFO = actx.createOscillator();
   phaserLFO.type = 'sine'; phaserLFO.frequency.value = 0.3;
-  const phaserLFOGain = actx.createGain(); phaserLFOGain.gain.value = 400;
+  const phaserLFOGain = actx.createGain(); phaserLFOGain.gain.value = 800; // deeper sweep (was 400) so it's an obvious "whoosh", not a faint wobble
   phaserLFO.connect(phaserLFOGain);
   for (const ap of phaserStages) phaserLFOGain.connect(ap.frequency);
   phaserLFO.start();
@@ -1303,9 +1303,9 @@ function initAudio() {
     hp.connect(lp); lp.connect(gain); gain.connect(pan);
     pan.connect(masterGain);
     const distortionSend = actx.createGain();
-    distortionSend.gain.value = name === 'drums' ? 0.0 : 0.5;
+    distortionSend.gain.value = name === 'drums' ? 0.0 : 0.8; // was 0.5 — barely audible against the dry signal
     const phaserSend = actx.createGain();
-    phaserSend.gain.value = name === 'bass' || name === 'drums' ? 0.0 : 0.4;
+    phaserSend.gain.value = name === 'bass' || name === 'drums' ? 0.0 : 0.65; // was 0.4
 
     // Sends: tap from gain (post-fader)
     gain.connect(reverbSend); reverbSend.connect(reverbConv);
@@ -1367,17 +1367,24 @@ function playNote(midi, time, duration, velocity, trackType, profile) {
   const ch = channelNodes[trackType] || channelNodes.melody;
   const vel = (velocity || 90) / 127;
 
+  // Micro pitch humanization — a couple of cents of random drift per note
+  // so notes don't land with robotic, perfectly-quantized pitch (a big part
+  // of what makes simple oscillator synths read as "chiptune"). Applied to
+  // every oscillator in the voice equally so unison/chord spacing is preserved.
+  const humanDetune = (Math.random() - 0.5) * 6; // ±3 cents
+
   // --- Oscillators ---
   const osc = actx.createOscillator();
   osc.type = profile.osc || 'sine';
   osc.frequency.setValueAtTime(freq, time);
+  osc.detune.setValueAtTime(humanDetune, time);
 
   let osc2 = null, osc2Gain = null;
   if (profile.osc2 && profile.osc2Gain > 0) {
     osc2 = actx.createOscillator();
     osc2.type = profile.osc2;
     osc2.frequency.setValueAtTime(freq, time);
-    if (profile.detune) osc2.detune.value = profile.detune;
+    osc2.detune.setValueAtTime((profile.detune || 0) + humanDetune, time);
     osc2Gain = actx.createGain();
     osc2Gain.gain.value = profile.osc2Gain;
   }
@@ -1387,9 +1394,31 @@ function playNote(midi, time, duration, velocity, trackType, profile) {
     osc3 = actx.createOscillator();
     osc3.type = profile.osc3;
     osc3.frequency.setValueAtTime(freq, time);
-    if (profile.osc3Detune) osc3.detune.value = profile.osc3Detune;
+    osc3.detune.setValueAtTime((profile.osc3Detune || 0) + humanDetune, time);
     osc3Gain = actx.createGain();
     osc3Gain.gain.value = profile.osc3Gain;
+  }
+
+  // --- Vibrato (sustained melody/chord/strings notes only) ---
+  // A slow pitch LFO that fades in after a short delay, like a player
+  // gradually adding vibrato on a held note — mixed with a fixed pitch it's
+  // one of the fastest ways to make a synth stop sounding static/8-bit.
+  let vibLFO = null, vibDepth = null;
+  const wantsVibrato = (trackType === 'melody' || trackType === 'chord') &&
+    duration > 0.32 && (profile.sustain || 0) > 0.25;
+  if (wantsVibrato) {
+    vibLFO = actx.createOscillator();
+    vibLFO.type = 'sine';
+    vibLFO.frequency.value = 5.2 + Math.random() * 0.6; // slight per-note rate variation
+    vibDepth = actx.createGain();
+    vibDepth.gain.setValueAtTime(0, time);
+    vibDepth.gain.linearRampToValueAtTime(0, time + 0.18);      // no vibrato right at note-on
+    vibDepth.gain.linearRampToValueAtTime(7, time + 0.5);       // eases in to ~7 cents
+    vibLFO.connect(vibDepth);
+    vibDepth.connect(osc.detune);
+    if (osc2) vibDepth.connect(osc2.detune);
+    if (osc3) vibDepth.connect(osc3.detune);
+    vibLFO.start(time);
   }
 
   // --- Filters ---
@@ -1432,9 +1461,11 @@ function playNote(midi, time, duration, velocity, trackType, profile) {
   if (osc3) { osc3.connect(osc3Gain); osc3Gain.connect(hpFilter); }
   hpFilter.connect(filter); filter.connect(gain); gain.connect(ch.gain);
 
-  osc.start(time); osc.stop(time + dur + r + 0.05);
-  if (osc2) { osc2.start(time); osc2.stop(time + dur + r + 0.05); }
-  if (osc3) { osc3.start(time); osc3.stop(time + dur + r + 0.05); }
+  const stopAt = time + dur + r + 0.05;
+  osc.start(time); osc.stop(stopAt);
+  if (osc2) { osc2.start(time); osc2.stop(stopAt); }
+  if (osc3) { osc3.start(time); osc3.stop(stopAt); }
+  if (vibLFO) vibLFO.stop(stopAt);
 
   activeNodes.add(osc); if (osc2) activeNodes.add(osc2); if (osc3) activeNodes.add(osc3);
   const _cleanup = () => { activeNodes.delete(osc); if (osc2) activeNodes.delete(osc2); if (osc3) activeNodes.delete(osc3); };
@@ -2604,7 +2635,7 @@ function buildArrangementView() {
       splitBtn.style.minWidth = '64px';
       splitBtn.addEventListener('click', () => {
         splitBar(b);
-        updateArrangement();
+        buildArrangementView();
       });
       row.appendChild(splitBtn);
     } else {
@@ -2671,7 +2702,7 @@ function buildArrangementView() {
       mergeBtn.style.minWidth = '64px';
       mergeBtn.addEventListener('click', () => {
         mergeBar(b);
-        updateArrangement();
+        buildArrangementView();
       });
       row.appendChild(mergeBtn);
     }
@@ -3133,7 +3164,7 @@ document.getElementById('setCustomBars').addEventListener('click', () => {
 // Tabs
 document.querySelectorAll('.tab-btn').forEach(btn => {
     btn.addEventListener('click', () => {
-      if (btn.dataset.tab === 'arrangement') updateArrangement();
+      if (btn.dataset.tab === 'arrangement') buildArrangementView();
     });
   btn.addEventListener('click', () => {
     document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
@@ -3334,13 +3365,15 @@ document.getElementById('delayMix').addEventListener('input', (e) => {
   if (delayWetNode) delayWetNode.gain.value = parseInt(e.target.value) / 100 * 0.5;
 });
 document.getElementById('chorusMix').addEventListener('input', (e) => {
-  if (chorusWetNode) chorusWetNode.gain.value = parseInt(e.target.value) / 100 * 0.6;
+  if (chorusWetNode) chorusWetNode.gain.value = parseInt(e.target.value) / 100 * 0.75;
 });
 document.getElementById('distortionMix').addEventListener('input', (e) => {
-  if (distortionWetNode) distortionWetNode.gain.value = parseInt(e.target.value) / 100 * 0.4;
+  const pct = parseInt(e.target.value) / 100;
+  if (distortionWetNode) distortionWetNode.gain.value = pct * 0.9; // was capped at 0.4 — too quiet to read as "distortion"
+  if (distortionShaper) distortionShaper.curve = makeDistortionCurve(6 + pct * 90); // curve gets grittier as it's pushed, not just louder
 });
 document.getElementById('phaserMix').addEventListener('input', (e) => {
-  if (phaserWetNode) phaserWetNode.gain.value = parseInt(e.target.value) / 100 * 0.5;
+  if (phaserWetNode) phaserWetNode.gain.value = parseInt(e.target.value) / 100 * 0.85; // was 0.5, easily masked by the dry signal
 });
 
 // Sound Design sliders — re-apply to composition.profiles live
