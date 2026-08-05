@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="MIDI Forge">
 <meta name="theme-color" content="#06060a">
 <link rel="manifest" href="data:application/json,{%22name%22:%22MIDI%20Forge%22,%22short_name%22:%22MIDI%20Forge%22,%22display%22:%22standalone%22,%22background_color%22:%22%2306060a%22,%22theme_color%22:%22%2306060a%22,%22icons%22:[]}">
@@ -59,9 +59,12 @@ select:focus, input:focus { outline: none; border-color: var(--accent); }
 .btn-danger:hover { background: #ff444420; }
 
 /* ===== LAYOUT ===== */
-.app-header { flex-shrink: 0; height: 56px; display: flex; align-items: center; gap: 10px; padding: 0 14px;
+.app-header { flex-shrink: 0; min-height: 56px; display: flex; align-items: center; gap: 10px;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) 4px env(safe-area-inset-left);
+  padding-top: calc(env(safe-area-inset-top, 0px) + 8px);
   background: #0c0c14; border-bottom: 1px solid #1a1a24; overflow-x: auto; }
-.app-footer { flex-shrink: 0; min-height: 64px; display: flex; align-items: center; gap: 10px; padding: 6px 14px;
+.app-footer { flex-shrink: 0; min-height: 64px; display: flex; align-items: center; gap: 10px;
+  padding: 6px 14px calc(env(safe-area-inset-bottom, 0px) + 6px);
   background: #0c0c14; border-top: 1px solid #1a1a24; overflow-x: auto; }
 .app-main { flex: 1; min-height: 0; display: flex; overflow: hidden; }
 .app-sidebar-left { width: 280px; flex-shrink: 0; background: #0a0a10; border-right: 1px solid #1a1a24;
@@ -160,17 +163,25 @@ canvas { display: block; touch-action: none; }
   <div style="display:flex;align-items:center;gap:6px;white-space:nowrap;">
     <span style="font-size:11px;color:#666;font-weight:600;">STYLE</span>
     <select id="styleA" style="width:auto;min-width:120px;">
-      <option value="pop">Pop / Rock</option>
+      <option value="pop">Pop</option>
+      <option value="rock">Rock</option>
       <option value="electronic" selected>Electronic / Dance</option>
       <option value="jazz">Jazz / Blues</option>
       <option value="world">World / Traditional</option>
+      <option value="lofi">Lo-Fi Hip Hop</option>
+      <option value="latin">Latin</option>
+      <option value="funk">Funk</option>
     </select>
     <span id="blendArrow" style="display:none;color:#666;">×</span>
     <select id="styleB" style="display:none;width:auto;min-width:120px;">
-      <option value="pop">Pop / Rock</option>
+      <option value="pop">Pop</option>
+      <option value="rock">Rock</option>
       <option value="electronic">Electronic / Dance</option>
       <option value="jazz">Jazz / Blues</option>
       <option value="world">World / Traditional</option>
+      <option value="lofi">Lo-Fi Hip Hop</option>
+      <option value="latin">Latin</option>
+      <option value="funk">Funk</option>
     </select>
   </div>
 
@@ -417,8 +428,12 @@ canvas { display: block; touch-action: none; }
       </select>
       <div class="section-label">Rate</div>
       <select id="arpRate">
+        <option value="4">1/4</option>
         <option value="8">1/8</option>
+        <option value="8t">1/8 Triplet</option>
         <option value="16" selected>1/16</option>
+        <option value="16t">1/16 Triplet</option>
+        <option value="32">1/32</option>
       </select>
     </div>
 
@@ -430,6 +445,10 @@ canvas { display: block; touch-action: none; }
       <input type="range" id="chorusMix" min="0" max="100" value="0">
       <div class="section-label" style="margin-top:8px;">Reverb</div>
       <input type="range" id="reverbMix" min="0" max="100" value="43">
+      <div class="section-label" style="margin-top:8px;">Distortion</div>
+      <input type="range" id="distortionMix" min="0" max="100" value="0">
+      <div class="section-label" style="margin-top:8px;">Phaser</div>
+      <input type="range" id="phaserMix" min="0" max="100" value="0">
     </div>
 
     <div class="panel">
@@ -443,6 +462,37 @@ canvas { display: block; touch-action: none; }
     </div>
 
     <div class="panel">
+      <div class="panel-title">🎛 Mixer / Mute-Solo</div>
+      <div style="display:flex;flex-direction:column;gap:6px;">
+        <div style="display:flex;align-items:center;gap:6px;">
+          <span style="font-size:11px;width:48px;">Melody</span>
+          <button class="btn touch-target mute-btn" data-track="melody" data-type="mute" style="min-width:44px;padding:2px 8px;font-size:10px;">Mute</button>
+          <button class="btn touch-target solo-btn" data-track="melody" data-type="solo" style="min-width:44px;padding:2px 8px;font-size:10px;">Solo</button>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <span style="font-size:11px;width:48px;">Chords</span>
+          <button class="btn touch-target mute-btn" data-track="chord" data-type="mute" style="min-width:44px;padding:2px 8px;font-size:10px;">Mute</button>
+          <button class="btn touch-target solo-btn" data-track="chord" data-type="solo" style="min-width:44px;padding:2px 8px;font-size:10px;">Solo</button>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <span style="font-size:11px;width:48px;">Bass</span>
+          <button class="btn touch-target mute-btn" data-track="bass" data-type="mute" style="min-width:44px;padding:2px 8px;font-size:10px;">Mute</button>
+          <button class="btn touch-target solo-btn" data-track="bass" data-type="solo" style="min-width:44px;padding:2px 8px;font-size:10px;">Solo</button>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <span style="font-size:11px;width:48px;">Drums</span>
+          <button class="btn touch-target mute-btn" data-track="drums" data-type="mute" style="min-width:44px;padding:2px 8px;font-size:10px;">Mute</button>
+          <button class="btn touch-target solo-btn" data-track="drums" data-type="solo" style="min-width:44px;padding:2px 8px;font-size:10px;">Solo</button>
+        </div>
+      </div>
+      <div class="section-label" style="margin-top:10px;">Swing</div>
+      <input type="range" id="swingSlider" min="0" max="70" value="0">
+      <div style="display:flex;justify-content:space-between;font-size:10px;color:#555;">
+        <span>Straight</span><span>70%</span>
+      </div>
+    </div>
+
+    <div class="panel">
       <div class="panel-title">🎚 Style Presets</div>
       <div style="display:flex;flex-direction:column;gap:4px;">
         <button class="btn preset-btn touch-target" data-preset="synthwave" style="min-width:auto;font-size:11px;">Synthwave</button>
@@ -450,6 +500,7 @@ canvas { display: block; touch-action: none; }
         <button class="btn preset-btn touch-target" data-preset="jazz" style="min-width:auto;font-size:11px;">Jazz Combo</button>
         <button class="btn preset-btn touch-target" data-preset="rock" style="min-width:auto;font-size:11px;">Rock Band</button>
         <button class="btn preset-btn touch-target" data-preset="latin" style="min-width:auto;font-size:11px;">Latin Groove</button>
+        <button class="btn preset-btn touch-target" data-preset="funk" style="min-width:auto;font-size:11px;">Funk Session</button>
       </div>
     </div>
   </div>
@@ -556,6 +607,30 @@ const PROGRESSIONS = {
     [0,4,3,0],  // I-V-IV-I
     [0,3,4,0],  // I-IV-V-I
   ],
+  rock: [
+    [0,3,4,3],  // I-IV-V-IV (classic rock)
+    [0,4,3,4],  // I-V-IV-V
+    [5,3,0,4],  // vi-IV-I-V
+    [0,3,0,4],  // I-IV-I-V (power chord vamp)
+  ],
+  lofi: [
+    [0,5,1,4],  // I-vi-ii-V (classic lofi turnaround)
+    [1,4,0,0],  // ii-V-I-I
+    [0,3,1,4],  // I-IV-ii-V
+    [5,1,4,0],  // vi-ii-V-I
+  ],
+  latin: [
+    [0,3,4,0],  // I-IV-V-I (montuno feel)
+    [1,4,0,0],  // ii-V-I-I
+    [0,4,0,4],  // I-V-I-V (vamp)
+    [5,4,0,0],  // vi-V-I-I
+  ],
+  funk: [
+    [0,0,3,0],  // I-I-IV-I (one-chord vamp feel)
+    [0,3,0,4],  // I-IV-I-V
+    [1,4,0,0],  // ii-V-I-I
+    [0,0,0,3],  // I-I-I-IV
+  ],
 };
 
 // Chord type preferences per style (what chord quality to use per scale degree)
@@ -564,6 +639,10 @@ const CHORD_PREFERENCES = {
   electronic:['maj','min','min','maj','maj','min','dim'],
   jazz:     ['maj7','min7','min7','maj7','dom7','min7','min7b5'],
   world:    ['maj','min','min','maj','maj','min','dim'],
+  rock:     ['maj','min','min','maj','maj','min','dim'],
+  lofi:     ['maj7','min7','min7','maj7','dom7','min7','min7b5'],
+  latin:    ['maj7','min7','min7','maj7','dom7','min7','min7b5'],
+  funk:     ['dom9','min7','min7','dom9','dom7','min7','min7b5'],
 };
 
 // Drum patterns per style (16 steps) — 1=kick, 2=snare, 3=hat, 4=openhat, 5=clap, 6=tom, 7=ride
@@ -596,6 +675,32 @@ const DRUM_PATTERNS = {
     hat:    [70,0,60,0, 70,0,60,0, 70,0,60,0, 70,0,60,0],
     openhat:[0,0,0,0, 0,0,0,85, 0,0,0,0, 0,0,0,0],
     clap:   [0,0,0,0, 65,0,0,0, 0,0,0,0, 65,0,0,55],
+  },
+  rock: {
+    kick:   [115,0,0,0, 0,0,0,0, 100,0,0,90, 0,0,0,0],
+    snare:  [0,0,0,0, 110,0,0,0, 0,0,0,0, 110,0,0,0],
+    hat:    [85,0,85,0, 85,0,85,0, 85,0,85,0, 85,0,85,0],
+    openhat:[0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,95],
+  },
+  lofi: {
+    kick:   [90,0,0,0, 0,0,70,0, 0,0,80,0, 0,0,0,0],
+    snare:  [0,0,0,0, 80,0,0,0, 0,0,0,0, 78,0,0,0],
+    hat:    [55,0,50,0, 55,45,50,0, 55,0,50,45, 55,0,50,0],
+    clap:   [0,0,0,0, 60,0,0,0, 0,0,0,0, 60,0,0,0],
+  },
+  latin: {
+    kick:   [100,0,0,0, 0,0,90,0, 0,90,0,0, 0,0,0,0],
+    snare:  [0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0],
+    clap:   [0,0,80,0, 0,0,0,80, 0,0,80,0, 0,80,0,0],
+    hat:    [65,0,65,0, 65,0,65,0, 65,0,65,0, 65,0,65,0],
+    tom:    [0,0,0,70, 0,0,0,0, 0,0,0,70, 0,0,0,0],
+    ride:   [0,70,0,0, 70,0,0,70, 0,70,0,0, 70,0,0,70],
+  },
+  funk: {
+    kick:   [110,0,0,90, 0,0,0,0, 100,0,90,0, 0,90,0,0],
+    snare:  [0,0,0,0, 105,0,0,90, 0,0,0,0, 105,0,0,0],
+    hat:    [75,80,75,80, 75,80,75,80, 75,80,75,80, 75,80,75,80],
+    openhat:[0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,85],
   },
 };
 
@@ -994,6 +1099,7 @@ function detectTransients(wavData, sensitivity = 5) {
 let actx = null;
 let masterGain, masterPan, analyser, recDest;
 let reverbWetNode, delayNode, delayFeedback, delayWetNode, chorusDelay, chorusWetNode;
+let distortionShaper, distortionWetNode, phaserWetNode, phaserLFO;
 const activeNodes = new Set(); // tracks all playing oscillators/sources for immediate stop
 const channelNodes = {}; // mixer channel strips
 
@@ -1055,6 +1161,32 @@ function initAudio() {
   chorusWetNode = actx.createGain(); chorusWetNode.gain.value = 0.0; // 0 by default
   chorusDelay.connect(chorusWetNode); chorusWetNode.connect(masterGain);
 
+  // Distortion — waveshaper send, mix controlled by Distortion slider
+  distortionShaper = actx.createWaveShaper();
+  distortionShaper.curve = makeDistortionCurve(30);
+  distortionShaper.oversample = '4x';
+  distortionWetNode = actx.createGain(); distortionWetNode.gain.value = 0.0; // 0 by default
+  distortionShaper.connect(distortionWetNode); distortionWetNode.connect(masterGain);
+
+  // Phaser — 4-stage allpass chain modulated by a slow LFO, mix controlled by Phaser slider
+  const phaserStages = [];
+  for (let i = 0; i < 4; i++) {
+    const ap = actx.createBiquadFilter();
+    ap.type = 'allpass';
+    ap.frequency.value = 600 + i * 300;
+    phaserStages.push(ap);
+    if (i > 0) phaserStages[i-1].connect(ap);
+  }
+  phaserLFO = actx.createOscillator();
+  phaserLFO.type = 'sine'; phaserLFO.frequency.value = 0.3;
+  const phaserLFOGain = actx.createGain(); phaserLFOGain.gain.value = 400;
+  phaserLFO.connect(phaserLFOGain);
+  for (const ap of phaserStages) phaserLFOGain.connect(ap.frequency);
+  phaserLFO.start();
+  phaserWetNode = actx.createGain(); phaserWetNode.gain.value = 0.0; // 0 by default
+  phaserStages[phaserStages.length - 1].connect(phaserWetNode); phaserWetNode.connect(masterGain);
+  window._phaserInput = phaserStages[0]; // entry point for channel sends
+
   // Chain: masterGain → masterPan → masterTilt → masterComp → analyser → destination
   masterGain.connect(masterPan);
   masterPan.connect(masterTilt);
@@ -1095,13 +1227,33 @@ function initAudio() {
 
     hp.connect(lp); lp.connect(gain); gain.connect(pan);
     pan.connect(masterGain);
+    const distortionSend = actx.createGain();
+    distortionSend.gain.value = name === 'drums' ? 0.0 : 0.5;
+    const phaserSend = actx.createGain();
+    phaserSend.gain.value = name === 'bass' || name === 'drums' ? 0.0 : 0.4;
+
     // Sends: tap from gain (post-fader)
     gain.connect(reverbSend); reverbSend.connect(reverbConv);
     gain.connect(delaySend); delaySend.connect(delayNode);
     gain.connect(chorusSend); chorusSend.connect(chorusDelay);
+    gain.connect(distortionSend); distortionSend.connect(distortionShaper);
+    gain.connect(phaserSend); phaserSend.connect(window._phaserInput);
 
-    channelNodes[name] = { gain, pan, hp, lp, reverbSend, delaySend, chorusSend };
+    channelNodes[name] = { gain, pan, hp, lp, reverbSend, delaySend, chorusSend, distortionSend, phaserSend };
   }
+}
+
+// Generate a soft-clipping distortion curve for the WaveShaper
+function makeDistortionCurve(amount) {
+  const k = typeof amount === 'number' ? amount : 30;
+  const n = 44100;
+  const curve = new Float32Array(n);
+  const deg = Math.PI / 180;
+  for (let i = 0; i < n; i++) {
+    const x = (i * 2) / n - 1;
+    curve[i] = ((3 + k) * x * 20 * deg) / (Math.PI + k * Math.abs(x));
+  }
+  return curve;
 }
 
 // Generate a reverb impulse response (decaying noise)
@@ -1421,14 +1573,22 @@ function generateComposition(styleA, styleB, key, scaleName, bpm, bars, imported
   const importedMelody = importedNotes && importedNotes.length > 0 ? importedNotes : null;
 
   if (importedMelody) {
-    // Use fragments from imported MIDI, transposed to our key
+    // Use fragments from imported MIDI, transposed to our key.
+    // FIXED: this used to pick fragments purely by (bar % 4) with zero
+    // randomness, so pressing Generate repeatedly produced the exact same
+    // melody every time. Now a random rotation offset, occasional octave
+    // shift, and probabilistic note-skip give real variation per press
+    // while still being clearly derived from the imported MIDI.
+    const rotationOffset = Math.floor(Math.random() * importedMelody.length);
+    const octaveShift = (Math.floor(Math.random() * 3) - 1) * 12; // -12, 0, or +12
+    const fragLen = Math.max(1, Math.floor(importedMelody.length / 4));
     for (let bar = 0; bar < bars; bar++) {
-      const fragStart = (bar % 4) * Math.floor(importedMelody.length / 4);
-      const fragEnd = fragStart + Math.floor(importedMelody.length / 4);
-      for (let i = fragStart; i < fragEnd && i < importedMelody.length; i++) {
-        const src = importedMelody[i];
-        // Transpose: snap to nearest scale note
-        let note = src.note;
+      const fragStart = (rotationOffset + (bar % 4) * fragLen) % importedMelody.length;
+      for (let i = 0; i < fragLen; i++) {
+        const srcIdx = (fragStart + i) % importedMelody.length;
+        const src = importedMelody[srcIdx];
+        if (Math.random() < 0.08) continue; // occasional rest for rhythmic variety
+        let note = src.note + octaveShift;
         while (note > 84) note -= 12;
         while (note < 60) note += 12;
         // Snap to scale
@@ -1439,7 +1599,7 @@ function generateComposition(styleA, styleB, key, scaleName, bpm, bars, imported
         }
         melodyNotes.push({
           note: closest,
-          startTick: bar * PPQ * 4 + (i - fragStart) * PPQ / 2,
+          startTick: bar * PPQ * 4 + i * PPQ / 2,
           durationTicks: Math.min(src.durationTicks, PPQ),
           velocity: src.velocity || 80,
         });
@@ -1661,15 +1821,17 @@ function scheduleStep(bar, step, time) {
     }
   }
 
-  // Schedule melody notes
+  // Schedule melody notes (with swing)
   for (const n of composition.melody) {
     const absTick = n.startTick + barStartTick;
     const stepTick = step * PPQ / 4;
     const nextStepTick = (step + 1) * PPQ / 4;
     if (absTick >= stepTick && absTick < nextStepTick) {
-      // This note starts in this step window
-      // Actually, we should schedule by absolute tick position
-      const noteTime = time + (n.startTick - stepTick) * secPerTick;
+      let swingOffset = 0;
+      if (composition.swing > 0 && step % 2 === 1) {
+        swingOffset = secPerBeat * 0.33 * composition.swing;
+      }
+      const noteTime = time + swingOffset + (n.startTick - stepTick) * secPerTick;
       if (noteTime >= actx.currentTime - 0.01) {
         applyArticulations(n, composition, 'melody');
         playNote(n.note, noteTime, n.durationTicks * secPerTick, n.velocity, 'melody', composition.profiles.melody);
@@ -1692,11 +1854,28 @@ function scheduleStep(bar, step, time) {
         }
       }
     } else {
-      const arpRate = document.getElementById('arpRate') ? parseInt(document.getElementById('arpRate').value) : 16;
-      const stepsPerArpNote = arpRate === 8 ? 2 : 1; // in 16th-step units
-      if (step % stepsPerArpNote === 0) {
+      // Arpeggiator rate → steps per arp note (in 16th-step units).
+      // Triplet rates use non-integer step counts so we schedule by
+      // accumulated tick position instead of simple modulo.
+      const arpRateStr = document.getElementById('arpRate') ? document.getElementById('arpRate').value : '16';
+      // ticks per arp note: PPQ=96 per quarter, 16th=PPQ/4=24 ticks
+      let ticksPerArpNote;
+      switch (arpRateStr) {
+        case '4':   ticksPerArpNote = PPQ;       break;  // quarter
+        case '8':   ticksPerArpNote = PPQ / 2;   break;  // eighth
+        case '8t':  ticksPerArpNote = PPQ / 3;   break;  // eighth triplet
+        case '16':  ticksPerArpNote = PPQ / 4;   break;  // sixteenth
+        case '16t': ticksPerArpNote = PPQ / 6;   break;  // sixteenth triplet
+        case '32':  ticksPerArpNote = PPQ / 8;   break;  // thirty-second
+        default:    ticksPerArpNote = PPQ / 4;
+      }
+      const stepTick = step * PPQ / 4;  // absolute tick of current 16th step
+      // Check if this step aligns with an arp note boundary
+      const barStartTick = bar * PPQ * 4;
+      const offsetInBar = stepTick - barStartTick;
+      if (Math.abs(offsetInBar % ticksPerArpNote) < PPQ / 8) {
+        const arpStep = Math.round(offsetInBar / ticksPerArpNote);
         const notes = currentChord.notes.slice().sort((a, b) => a - b);
-        const arpStep = Math.floor(step / stepsPerArpNote);
         const n = notes.length;
         let idx;
         if (arpMode === 'up') idx = arpStep % n;
@@ -1706,7 +1885,8 @@ function scheduleStep(bar, step, time) {
           idx = upDownSeq[arpStep % upDownSeq.length];
         } else { idx = Math.floor(Math.random() * n); }
         const arpNote = notes[idx] + 12; // up an octave so it cuts through
-        const adjustedNote = { note: arpNote, velocity: 78, durationTicks: PPQ * stepsPerArpNote * 0.85 };
+        const arpDurTicks = Math.max(1, ticksPerArpNote * 0.85);
+        const adjustedNote = { note: arpNote, velocity: 78, durationTicks: arpDurTicks };
         applyArticulations(adjustedNote, composition, 'chord');
         playNote(adjustedNote.note, time, adjustedNote.durationTicks * secPerTick, adjustedNote.velocity, 'chord', composition.profiles.chord);
       }
@@ -2238,18 +2418,61 @@ async function handleWavFile(file) {
     importedWavData = await decodeWav(buf);
     wavInfluence = detectTransients(importedWavData, 5);
 
-    document.getElementById('wavFileName').textContent = `🔊 ${file.name} (${importedWavData.duration.toFixed(1)}s)`;
+    document.getElementById('wavFileName').textContent = `✓ ${file.name} (${importedWavData.duration.toFixed(1)}s)`;
     document.getElementById('wavPanel').style.display = 'block';
     document.getElementById('detectedBpm').textContent = wavInfluence.bpm + ' BPM';
     document.getElementById('detectedTransients').textContent = wavInfluence.transients.length;
     document.getElementById('detectedRms').textContent = (wavInfluence.rms * 100).toFixed(1) + '%';
 
-    // Optionally update BPM
+    // Auto-apply detected BPM so the user sees an immediate effect
     if (wavInfluence.bpm > 60 && wavInfluence.bpm < 200) {
       document.getElementById('bpmInput').value = wavInfluence.bpm;
+      if (composition) composition.bpm = wavInfluence.bpm;
+    }
+
+    // Show confirmation
+    const info = document.getElementById('wavFileName');
+    info.style.color = 'var(--accent)';
+    info.innerHTML = `✓ ${file.name} (${importedWavData.duration.toFixed(1)}s) — ${wavInfluence.bpm} BPM, ${wavInfluence.transients.length} transients detected`;
+
+    // Add transient-based rhythm button if transients were found
+    if (wavInfluence.transients.length > 4) {
+      let btn = document.getElementById('applyTransientBtn');
+      if (!btn) {
+        btn = document.createElement('button');
+        btn.id = 'applyTransientBtn';
+        btn.className = 'btn touch-target';
+        btn.style.cssText = 'width:100%;margin-top:8px;font-size:11px;border-color:var(--accent);color:var(--accent);';
+        btn.textContent = '🔄 Use Transient Rhythm for Drums';
+        btn.addEventListener('click', () => {
+          if (!composition || !wavInfluence) return;
+          // Map transients to 16-step kick/snare pattern across each bar
+          for (let bar = 0; bar < composition.bars; bar++) {
+            const barStart = bar * (60 / composition.bpm) * 4; // seconds
+            const barEnd = barStart + (60 / composition.bpm) * 4;
+            for (let s = 0; s < 16; s++) {
+              const stepTime = barStart + s * (60 / composition.bpm) * 0.25;
+              // Find nearest transient
+              let nearest = false;
+              for (const t of wavInfluence.transients) {
+                if (Math.abs(t - stepTime) < (60 / composition.bpm) * 0.12) { nearest = true; break; }
+              }
+              if (nearest) {
+                if (s % 4 === 0) composition.drums.kick[s] = 110;
+                else if (s % 4 === 2) composition.drums.snare[s] = 100;
+                else composition.drums.hat[s] = 70;
+              }
+            }
+          }
+          btn.textContent = '✓ Transient rhythm applied!';
+          setTimeout(() => { btn.textContent = '🔄 Use Transient Rhythm for Drums'; }, 2000);
+        });
+        document.getElementById('wavPanel').appendChild(btn);
+      }
     }
   } catch(e) {
     document.getElementById('wavFileName').textContent = `✕ ${e.message}`;
+    document.getElementById('wavFileName').style.color = '#ff4444';
   }
 }
 
@@ -2265,11 +2488,9 @@ function exportSingleMIDI() {
   // Combine all tracks into one
   const allNotes = [];
 
-  // Melody (channel 0)
+  // Melody (channel 0) — notes already have absolute startTicks
   for (const n of composition.melody) {
-    for (let bar = 0; bar < composition.bars; bar++) {
-      allNotes.push({ note:n.note, startTick:n.startTick + bar*PPQ*4, durationTicks:n.durationTicks, velocity:n.velocity, channel:0 });
-    }
+    allNotes.push({ note:n.note, startTick:n.startTick, durationTicks:n.durationTicks, velocity:n.velocity, channel:0 });
   }
   // Chords (channel 1)
   for (const c of composition.chords) {
@@ -2277,11 +2498,9 @@ function exportSingleMIDI() {
       allNotes.push({ note, startTick:c.startTick, durationTicks:c.durationTicks, velocity:70, channel:1 });
     }
   }
-  // Bass (channel 2)
+  // Bass (channel 2) — notes already have absolute startTicks
   for (const n of composition.bass) {
-    for (let bar = 0; bar < composition.bars; bar++) {
-      allNotes.push({ note:n.note, startTick:n.startTick + bar*PPQ*4, durationTicks:n.durationTicks, velocity:n.velocity, channel:2 });
-    }
+    allNotes.push({ note:n.note, startTick:n.startTick, durationTicks:n.durationTicks, velocity:n.velocity, channel:2 });
   }
   // Drums (channel 9)
   for (const [drumType, pattern] of Object.entries(composition.drums)) {
@@ -2304,48 +2523,46 @@ function exportMultiTrackMIDI() {
   const ppq = PPQ;
   const bpm = composition.bpm;
 
-  // Track 1: Melody
-  const melodyTrack = [];
-  for (let bar = 0; bar < composition.bars; bar++) {
-    for (const n of composition.melody) {
-      melodyTrack.push({ note:n.note, startTick:n.startTick + bar*PPQ*4, durationTicks:n.durationTicks, velocity:n.velocity, channel:0 });
-    }
-  }
+  // Build 4 tracks. Notes already have absolute startTicks spanning all bars,
+  // so NO bar loop / offset needed — the old code doubled them up.
+  // All tracks go into ONE Type-1 MIDI file (tempo track + 4 note tracks).
 
-  // Track 2: Chords
+  // Track 1: Melody (channel 0)
+  const melodyTrack = composition.melody.map(n => ({
+    note: n.note, startTick: n.startTick, durationTicks: n.durationTicks,
+    velocity: n.velocity, channel: 0
+  }));
+
+  // Track 2: Chords (channel 1)
   const chordTrack = [];
   for (const c of composition.chords) {
     for (const note of c.notes) {
-      chordTrack.push({ note, startTick:c.startTick, durationTicks:c.durationTicks, velocity:70, channel:0 });
+      chordTrack.push({ note, startTick: c.startTick, durationTicks: c.durationTicks, velocity: 70, channel: 1 });
     }
   }
 
-  // Track 3: Bass
-  const bassTrack = [];
-  for (let bar = 0; bar < composition.bars; bar++) {
-    for (const n of composition.bass) {
-      bassTrack.push({ note:n.note, startTick:n.startTick + bar*PPQ*4, durationTicks:n.durationTicks, velocity:n.velocity, channel:0 });
-    }
-  }
+  // Track 3: Bass (channel 2)
+  const bassTrack = composition.bass.map(n => ({
+    note: n.note, startTick: n.startTick, durationTicks: n.durationTicks,
+    velocity: n.velocity, channel: 2
+  }));
 
-  // Track 4: Drums
+  // Track 4: Drums (channel 9 = GM drum channel)
   const drumTrack = [];
   for (const [drumType, pattern] of Object.entries(composition.drums)) {
     const note = DRUM_NOTES[drumType] || 36;
     for (let bar = 0; bar < composition.bars; bar++) {
       for (let s = 0; s < 16; s++) {
         if (pattern[s] > 0) {
-          drumTrack.push({ note, startTick: bar*PPQ*4 + s*PPQ/4, durationTicks:PPQ/4, velocity:Math.min(127, Math.max(1, pattern[s] * 4)), channel:0 });
+          drumTrack.push({ note, startTick: bar * PPQ * 4 + s * PPQ / 4,
+            durationTicks: PPQ / 4, velocity: Math.min(127, Math.max(1, pattern[s] * 4)), channel: 9 });
         }
       }
     }
   }
 
-  // Export each as separate file
-  downloadMIDI('midi-forge-melody.mid', [melodyTrack], ppq, bpm);
-  setTimeout(() => downloadMIDI('midi-forge-chords.mid', [chordTrack], ppq, bpm), 500);
-  setTimeout(() => downloadMIDI('midi-forge-bass.mid', [bassTrack], ppq, bpm), 1000);
-  setTimeout(() => downloadMIDI('midi-forge-drums.mid', [drumTrack], ppq, bpm), 1500);
+  // Single Type-1 MIDI file with all tracks — one download, works on iPad
+  downloadMIDI('midi-forge-multitrack.mid', [melodyTrack, chordTrack, bassTrack, drumTrack], ppq, bpm);
 }
 
 // ================================================================
@@ -2597,6 +2814,14 @@ document.getElementById('chordInst').addEventListener('change', (e) => {
     bass:   getInstrumentProfile('bass'),
   };
 });
+// Live tempo control — apply immediately to the current composition and
+// playback without regenerating melody/chords/drums.
+document.getElementById('bpmInput').addEventListener('input', (e) => {
+  const newBpm = parseInt(e.target.value);
+  if (!newBpm || isNaN(newBpm)) return;
+  if (composition) composition.bpm = Math.max(40, Math.min(240, newBpm));
+});
+
 document.getElementById('bassInst').addEventListener('change', (e) => {
   currentInstruments.bass = e.target.value;
   if (composition) composition.profiles = {
@@ -2608,6 +2833,54 @@ document.getElementById('bassInst').addEventListener('change', (e) => {
 
 // Arpeggiator — arpMode/arpRate are read live in scheduleStep, no extra wiring needed.
 
+// ===== MUTE / SOLO / SWING =====
+const trackMute = { melody:false, chord:false, bass:false, drums:false };
+const trackSolo = { melody:false, chord:false, bass:false, drums:false };
+
+function updateMuteSolo() {
+  if (!channelNodes) return;
+  const anySolo = Object.values(trackSolo).some(v => v);
+  for (const name of ['melody','chord','bass','drums']) {
+    const ch = channelNodes[name];
+    if (!ch) continue;
+    // If any track is soloed, mute all non-soloed tracks
+    if (anySolo && !trackSolo[name]) {
+      ch.gain.gain.value = 0;
+    } else if (trackMute[name]) {
+      ch.gain.gain.value = 0;
+    } else {
+      // Restore original gain
+      const orig = { melody:0.9, chord:0.95, bass:0.8, drums:0.9 };
+      ch.gain.gain.value = orig[name];
+    }
+  }
+}
+
+document.querySelectorAll('.mute-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const track = btn.dataset.track;
+    trackMute[track] = !trackMute[track];
+    btn.style.background = trackMute[track] ? '#ff4444' : '';
+    btn.style.color = trackMute[track] ? '#fff' : '';
+    updateMuteSolo();
+  });
+});
+document.querySelectorAll('.solo-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const track = btn.dataset.track;
+    trackSolo[track] = !trackSolo[track];
+    btn.style.background = trackSolo[track] ? 'var(--accent)' : '';
+    btn.style.color = trackSolo[track] ? '#000' : '';
+    updateMuteSolo();
+  });
+});
+
+// Swing — user-controlled swing percentage applied during playback
+document.getElementById('swingSlider').addEventListener('input', (e) => {
+  const swingPct = parseInt(e.target.value) / 100;
+  if (composition) composition.swing = swingPct;
+});
+
 // Effects mix sliders — live-update the wet gain nodes
 document.getElementById('reverbMix').addEventListener('input', (e) => {
   if (reverbWetNode) reverbWetNode.gain.value = parseInt(e.target.value) / 100 * 0.35;
@@ -2617,6 +2890,12 @@ document.getElementById('delayMix').addEventListener('input', (e) => {
 });
 document.getElementById('chorusMix').addEventListener('input', (e) => {
   if (chorusWetNode) chorusWetNode.gain.value = parseInt(e.target.value) / 100 * 0.6;
+});
+document.getElementById('distortionMix').addEventListener('input', (e) => {
+  if (distortionWetNode) distortionWetNode.gain.value = parseInt(e.target.value) / 100 * 0.4;
+});
+document.getElementById('phaserMix').addEventListener('input', (e) => {
+  if (phaserWetNode) phaserWetNode.gain.value = parseInt(e.target.value) / 100 * 0.5;
 });
 
 // Sound Design sliders — re-apply to composition.profiles live
@@ -2638,10 +2917,11 @@ document.querySelectorAll('.preset-btn').forEach(btn => {
     const preset = btn.dataset.preset;
     const presets = {
       synthwave: { styleA:'electronic', key:'A', scale:'minor', bpm:100, instruments:{ melody:'synthLead', chord:'synthPad', bass:'subBass' } },
-      lofi:      { styleA:'jazz', key:'F', scale:'dorian', bpm:75, instruments:{ melody:'epiano', chord:'synthPad', bass:'acousticBass' } },
+      lofi:      { styleA:'lofi', key:'F', scale:'dorian', bpm:75, instruments:{ melody:'epiano', chord:'synthPad', bass:'acousticBass' } },
       jazz:      { styleA:'jazz', key:'Bb', scale:'blues', bpm:140, instruments:{ melody:'epiano', chord:'organ', bass:'acousticBass' } },
-      rock:      { styleA:'pop', key:'E', scale:'major', bpm:120, instruments:{ melody:'guitar', chord:'guitar', bass:'synthBass' } },
-      latin:     { styleA:'world', key:'D', scale:'minor', bpm:110, instruments:{ melody:'flute', chord:'guitar', bass:'acousticBass' } },
+      rock:      { styleA:'rock', key:'E', scale:'major', bpm:120, instruments:{ melody:'guitar', chord:'guitar', bass:'synthBass' } },
+      latin:     { styleA:'latin', key:'D', scale:'minor', bpm:110, instruments:{ melody:'flute', chord:'guitar', bass:'acousticBass' } },
+      funk:      { styleA:'funk', key:'G', scale:'mixolydian', bpm:105, instruments:{ melody:'synthLead', chord:'organ', bass:'synthBass' } },
     };
     const p = presets[preset];
     if (!p) return;
