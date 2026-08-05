@@ -1925,16 +1925,17 @@ function scheduleStep(bar, step, time) {
   }
 
   // Schedule melody notes (with swing + octave shift)
+  // Melody notes have ABSOLUTE startTicks, so we check against the absolute
+  // step position (barStartTick + step*PPQ/4), not a per-bar step.
   for (const n of composition.melody) {
-    const absTick = n.startTick + barStartTick;
-    const stepTick = step * PPQ / 4;
-    const nextStepTick = (step + 1) * PPQ / 4;
-    if (absTick >= stepTick && absTick < nextStepTick) {
+    const absStepTick = barStartTick + step * PPQ / 4;
+    const absNextStepTick = barStartTick + (step + 1) * PPQ / 4;
+    if (n.startTick >= absStepTick && n.startTick < absNextStepTick) {
       let swingOffset = 0;
       if (composition.swing > 0 && step % 2 === 1) {
         swingOffset = secPerBeat * 0.33 * composition.swing;
       }
-      const noteTime = time + swingOffset + (n.startTick - stepTick) * secPerTick;
+      const noteTime = time + swingOffset + (n.startTick - absStepTick) * secPerTick;
       if (noteTime >= actx.currentTime - 0.01) {
         const adjMel = applyArticulations(n, composition, 'melody');
         playNote(adjMel.note + octaveShift * 12, noteTime + (adjMel.timingOffset || 0), adjMel.durationTicks * secPerTick, adjMel.velocity, 'melody', composition.profiles.melody);
@@ -1995,11 +1996,12 @@ function scheduleStep(bar, step, time) {
   }
 
   // Schedule bass notes (with octave shift)
+  // Bass notes have ABSOLUTE startTicks, same fix as melody.
   for (const n of composition.bass) {
-    const stepTick = step * PPQ / 4;
-    const nextStepTick = (step + 1) * PPQ / 4;
-    if (n.startTick >= stepTick && n.startTick < nextStepTick) {
-      const noteTime = time + (n.startTick - stepTick) * secPerTick;
+    const absStepTick = barStartTick + step * PPQ / 4;
+    const absNextStepTick = barStartTick + (step + 1) * PPQ / 4;
+    if (n.startTick >= absStepTick && n.startTick < absNextStepTick) {
+      const noteTime = time + (n.startTick - absStepTick) * secPerTick;
       const adjBass = applyArticulations(n, composition, 'bass');
       playNote(adjBass.note + octaveShift * 12, noteTime + (adjBass.timingOffset || 0), adjBass.durationTicks * secPerTick, adjBass.velocity, 'bass', composition.profiles.bass);
     }
