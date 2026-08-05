@@ -6,6 +6,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="MIDI Forge">
+<meta name="theme-color" content="#06060a">
+<link rel="manifest" href="data:application/json,{%22name%22:%22MIDI%20Forge%22,%22short_name%22:%22MIDI%20Forge%22,%22display%22:%22standalone%22,%22background_color%22:%22%2306060a%22,%22theme_color%22:%22%2306060a%22,%22icons%22:[]}">
 <title>MIDI Forge — Algorithmic Composition Studio</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <style>
@@ -134,13 +136,6 @@ canvas { display: block; touch-action: none; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
 /* ===== START SCREEN ===== */
-.start-screen { position: fixed; inset: 0; background: linear-gradient(135deg, #06060a 0%, #0c0c14 100%);
-  z-index: 300; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; }
-.start-logo { font-size: 32px; font-weight: 800; letter-spacing: 2px; color: var(--accent);
-  text-shadow: 0 0 20px var(--accent-glow); }
-.start-sub { font-size: 14px; color: #555; text-align: center; max-width: 400px; line-height: 1.6; }
-.start-btn { width: 220px; }
-
 .hidden { display: none !important; }
 
 /* ===== RESPONSIVE ===== */
@@ -154,13 +149,6 @@ canvas { display: block; touch-action: none; }
 </style>
 </head>
 <body>
-
-<!-- ===== START SCREEN (iOS audio unlock) ===== -->
-<div id="startScreen" class="start-screen">
-  <div class="start-logo">⬡ MIDI FORGE</div>
-  <div class="start-sub">Algorithmic Composition & Mashup Studio<br>Compose, blend styles, import MIDI, and export multi-track arrangements — all in your browser.</div>
-  <button id="startBtn" class="btn btn-primary start-btn touch-target">▶ Enter Studio</button>
-</div>
 
 <!-- ===== HEADER ===== -->
 <div class="app-header">
@@ -1006,6 +994,7 @@ function detectTransients(wavData, sensitivity = 5) {
 let actx = null;
 let masterGain, masterPan, analyser, recDest;
 let reverbWetNode, delayNode, delayFeedback, delayWetNode, chorusDelay, chorusWetNode;
+const activeNodes = new Set(); // tracks all playing oscillators/sources for immediate stop
 const channelNodes = {}; // mixer channel strips
 
 function initAudio() {
@@ -1182,6 +1171,9 @@ function playNote(midi, time, duration, velocity, trackType, profile) {
   osc.connect(hpFilter); hpFilter.connect(filter); filter.connect(gain); gain.connect(ch.gain);
   osc.start(time); osc.stop(time + dur + r + 0.05);
   if (osc2) { osc2.start(time); osc2.stop(time + dur + r + 0.05); }
+  activeNodes.add(osc); if (osc2) activeNodes.add(osc2);
+  const _cleanup = () => { activeNodes.delete(osc); if (osc2) activeNodes.delete(osc2); };
+  osc.onended = _cleanup;
 }
 // Play drum hit — each drum type has its own synthesis chain
 // with proper EQ to keep them punchy and separated.
@@ -1586,10 +1578,38 @@ function startPlayback() {
   document.getElementById('playBtn').textContent = '⏸ Pause';
 }
 
+// Immediately silence all playing audio by stopping tracked oscillators
+// and momentarily muting channel gains to catch untracked drum bursts.
+function stopAllSound() {
+  if (!actx) return;
+  for (const node of activeNodes) {
+    try { node.stop(0); } catch(e) {}
+    try { node.disconnect(); } catch(e) {}
+  }
+  activeNodes.clear();
+  // Momentarily mute all channel gains to kill any drum noise bursts
+  const trackGains = { melody:0.9, chord:0.95, bass:0.8, drums:0.9 };
+  for (const name of ['melody','chord','bass','drums']) {
+    const ch = channelNodes[name];
+    if (ch && ch.gain) {
+      ch.gain.gain.cancelScheduledValues(actx.currentTime);
+      ch.gain.gain.setValueAtTime(0, actx.currentTime);
+      ch.gain.gain.setValueAtTime(trackGains[name], actx.currentTime + 0.05);
+    }
+  }
+  if (masterGain) {
+    masterGain.gain.cancelScheduledValues(actx.currentTime);
+    const mg = masterGain.gain.value;
+    masterGain.gain.setValueAtTime(0, actx.currentTime);
+    masterGain.gain.setValueAtTime(mg, actx.currentTime + 0.05);
+  }
+}
+
 function pausePlayback() {
   isPlaying = false;
   if (timerID) { clearTimeout(timerID); timerID = null; }
   document.getElementById('playBtn').textContent = '▶ Play';
+  stopAllSound();
 }
 
 function stopPlayback() {
@@ -2417,6 +2437,10 @@ function autoSelectInstruments(styleA) {
 }
 
 function generateAndRender() {
+  // Stop any current playback so old notes don't bleed into the new composition
+  stopAllSound();
+  pausePlayback();
+
   const styleA = document.getElementById('styleA').value;
   const styleB = document.getElementById('hybridToggle').checked ? document.getElementById('styleB').value : null;
   const key = document.getElementById('keySelect').value;
@@ -2429,17 +2453,22 @@ function generateAndRender() {
   document.getElementById('bpmInput').value = composition.bpm;
 }
 
-// Start screen
-document.getElementById('startBtn').addEventListener('click', () => {
+// Auto-init on first user interaction (replaces splash screen)
+let _audioInited = false;
+function autoInit() {
+  if (_audioInited) return;
+  _audioInited = true;
   initAudio();
   ensureAudioRunning();
-  document.getElementById('startScreen').classList.add('hidden');
   autoSelectInstruments('electronic');
   generateAndRender();
   buildMixer();
   setupPianoRollInteraction();
   requestAnimationFrame(drawPianoRoll);
-});
+  requestAnimationFrame(drawVisualizer);
+}
+document.addEventListener('pointerdown', autoInit, { once: true });
+document.addEventListener('keydown', autoInit, { once: true });
 
 // Sidebar toggles (mobile)
 document.getElementById('toggleLeft').addEventListener('click', () => {
