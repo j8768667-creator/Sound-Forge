@@ -415,6 +415,34 @@ canvas { display: block; touch-action: none; }
           <div style="flex:1;"></div>
           <button id="chordApplyBtn" class="btn btn-primary touch-target" style="min-width:auto;padding:4px 14px;font-size:12px;">↻ Regen Bass</button>
         </div>
+
+        <!-- Text chord entry -->
+        <div style="margin-bottom:12px;padding:10px 12px;background:#0d0d14;border:1px solid #1a1a2e;border-radius:8px;">
+          <div style="font-size:11px;font-weight:700;color:#aaa;margin-bottom:6px;">Enter progression as text</div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+            <input id="chordTextInput" type="text" placeholder="Cmaj7 | Am7 | Dm7 | G7" style="flex:1;min-width:180px;font-family:ui-monospace,monospace;">
+            <button id="chordTextApply" class="btn btn-primary touch-target" style="min-width:auto;padding:4px 14px;font-size:12px;">Apply Chords</button>
+            <button id="chordTextRead" class="btn touch-target" style="min-width:auto;padding:4px 12px;font-size:12px;">⤵ Read Current</button>
+          </div>
+          <div id="chordTextMsg" style="margin-top:6px;font-size:11px;color:#555;line-height:1.5;">
+            Separate bars with a space, comma or <strong style="color:#888;">|</strong>. Use <strong style="color:#888;">+</strong> to split a bar (e.g. <code>C+G</code>). Supports C, Cm, C7, Cmaj7, Cm7, Cm7b5, Cdim, Caug, Csus4, Cadd9, C9, Cm9, C6/9…
+          </div>
+        </div>
+
+        <!-- Locks -->
+        <div style="margin-bottom:12px;padding:10px 12px;background:#0d0d14;border:1px solid #1a1a2e;border-radius:8px;">
+          <div style="font-size:11px;font-weight:700;color:#aaa;margin-bottom:6px;">Lock on regenerate</div>
+          <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:center;font-size:12px;color:#bbb;">
+            <label class="touch-target" style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+              <input id="lockChords" type="checkbox" style="width:18px;height:18px;min-height:0;"> 🔒 Chords
+            </label>
+            <label class="touch-target" style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+              <input id="lockMelody" type="checkbox" style="width:18px;height:18px;min-height:0;"> 🔒 Melody
+            </label>
+            <span style="font-size:11px;color:#555;">Locked parts are kept exactly as they are when you press Generate.</span>
+          </div>
+        </div>
+
         <div id="chordEditorView" style="font-size:12px;color:#888;"></div>
         <div id="arrangementView" style="display:none;"></div>
       </div>
@@ -1627,7 +1655,7 @@ function getScaleNotes(key, scaleName) {
   return SCALES[scaleName].map(iv => root + iv);
 }
 
-function generateComposition(styleA, styleB, key, scaleName, bpm, bars, importedNotes, wavInfluence) {
+function generateComposition(styleA, styleB, key, scaleName, bpm, bars, importedNotes, wavInfluence, locks) {
   const scaleNotes = getScaleNotes(key, scaleName);
   const isHybrid = styleB && styleB !== styleA;
 
@@ -1658,24 +1686,28 @@ function generateComposition(styleA, styleB, key, scaleName, bpm, bars, imported
   };
 
   // === Generate chord progression ===
-  const chords = [];
-  const chordsPerBar = 1; // 1 chord per bar
-  for (let bar = 0; bar < bars; bar++) {
-    const degree = progression[bar % progression.length];
-    const rootNote = scaleNotes[degree % scaleNotes.length] + 48; // octave 4
-    const chordType = chordPrefs[degree % chordPrefs.length];
-    const chordIntervals = CHORDS[chordType] || CHORDS.maj;
-    // Voice chords with spread: root lower, upper notes up an octave
-    // This prevents the dense midrange buildup that makes chords muddy
-    const chordNotes = chordIntervals.map((iv, i) => {
-      if (i === 0) return rootNote;           // root stays in octave 4
-      if (i === 1) return rootNote + iv;      // 3rd in same octave
-      return rootNote + iv + 12;              // 7th, 9th up an octave for clarity
-    });
-    chords.push({
-      bar, root: rootNote, type: chordType, notes: chordNotes,
-      startTick: bar * PPQ * 4, durationTicks: PPQ * 4,
-    });
+  let chords = [];
+  if (locks && locks.chords && locks.chords.length) {
+    // Locked: reuse the existing progression exactly (tiled/trimmed to bar count)
+    chords = tileChordsToBars(locks.chords, bars);
+  } else {
+    for (let bar = 0; bar < bars; bar++) {
+      const degree = progression[bar % progression.length];
+      const rootNote = scaleNotes[degree % scaleNotes.length] + 48; // octave 4
+      const chordType = chordPrefs[degree % chordPrefs.length];
+      const chordIntervals = CHORDS[chordType] || CHORDS.maj;
+      // Voice chords with spread: root lower, upper notes up an octave
+      // This prevents the dense midrange buildup that makes chords muddy
+      const chordNotes = chordIntervals.map((iv, i) => {
+        if (i === 0) return rootNote;           // root stays in octave 4
+        if (i === 1) return rootNote + iv;      // 3rd in same octave
+        return rootNote + iv + 12;              // 7th, 9th up an octave for clarity
+      });
+      chords.push({
+        bar, root: rootNote, type: chordType, notes: chordNotes,
+        startTick: bar * PPQ * 4, durationTicks: PPQ * 4,
+      });
+    }
   }
 
   // === Generate bassline ===
@@ -1827,6 +1859,13 @@ function generateComposition(styleA, styleB, key, scaleName, bpm, bars, imported
   if (wavInfluence && wavInfluence.bpm > 60 && wavInfluence.bpm < 200) {
     const influenceAmount = parseInt(document.getElementById('wavInfluence')?.value || 50) / 100;
     effectiveBpm = Math.round(bpm * (1 - influenceAmount) + wavInfluence.bpm * influenceAmount);
+  }
+
+  // === Locked melody: keep the previous melody exactly (tiled/trimmed to bars) ===
+  if (locks && locks.melody && locks.melody.length) {
+    const tiled = tileNotesToBars(locks.melody, bars);
+    melodyNotes.length = 0;
+    for (const n of tiled) melodyNotes.push(n);
   }
 
   // Swing factor
@@ -2715,6 +2754,9 @@ function buildArrangementView() {
   help.style.cssText = 'margin-top:14px;font-size:11px;color:#555;line-height:1.6;';
   help.innerHTML = 'Split divides a bar into two chords (beats 1-2 and 3-4). After changing chords, press <strong style="color:#aaa;">↻ Regen Bass</strong> to update the bassline to match.';
   view.appendChild(help);
+
+  // Keep the text field in sync with the editor
+  syncChordTextInput();
 }
 
 // Re-voice a chord given a root and type — same voicing logic as generateComposition
@@ -2725,6 +2767,210 @@ function revoiceChord(root, type) {
     if (i === 1) return root + iv;
     return root + iv + 12;
   });
+}
+
+// ================================================================
+// 11b. TEXT CHORD ENTRY + PART LOCKING
+// ================================================================
+
+const ROOT_NAMES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+const PITCH_CLASSES = { c:0, 'c#':1, db:1, d:2, 'd#':3, eb:3, e:4, 'e#':5, fb:4, f:5, 'f#':6, gb:6, g:7, 'g#':8, ab:8, a:9, 'a#':10, bb:10, b:11, 'b#':0, cb:11 };
+
+// Chord-quality aliases -> keys of CHORDS
+const QUALITY_ALIASES = {
+  '': 'maj', 'maj': 'maj', 'major': 'maj', 'M': 'maj',
+  'm': 'min', 'min': 'min', 'minor': 'min', '-': 'min',
+  'dim': 'dim', 'o': 'dim', '°': 'dim',
+  'aug': 'aug', '+': 'aug',
+  'sus': 'sus4', 'sus4': 'sus4', 'sus2': 'sus2',
+  'maj7': 'maj7', 'M7': 'maj7', 'ma7': 'maj7', '△7': 'maj7',
+  '7': 'dom7', 'dom7': 'dom7',
+  'm7': 'min7', 'min7': 'min7', '-7': 'min7',
+  'm7b5': 'min7b5', 'min7b5': 'min7b5', 'ø': 'min7b5', 'ø7': 'min7b5', 'halfdim': 'min7b5',
+  'dim7': 'dim7', 'o7': 'dim7', '°7': 'dim7',
+  'mmaj7': 'minMaj7', 'mM7': 'minMaj7', 'minmaj7': 'minMaj7',
+  'maj9': 'maj9', 'M9': 'maj9',
+  '9': 'dom9', 'dom9': 'dom9',
+  'm9': 'min9', 'min9': 'min9', '-9': 'min9',
+  'm11': 'min11', 'min11': 'min11',
+  'maj11': 'maj11', 'M11': 'maj11', '11': 'maj11',
+  'add9': 'add9', '2': 'add9',
+  '6/9': 'six9', '69': 'six9', 'six9': 'six9', '6': 'add9',
+};
+
+function chordTypeFromSuffix(suffix) {
+  if (QUALITY_ALIASES[suffix] !== undefined) return QUALITY_ALIASES[suffix];
+  const lower = suffix.toLowerCase();
+  for (const key in QUALITY_ALIASES) {
+    if (key.toLowerCase() === lower) return QUALITY_ALIASES[key];
+  }
+  if (CHORDS[suffix]) return suffix;
+  return null;
+}
+
+// Parse one chord symbol like "Cmaj7" -> { root, type } (root in MIDI octave 4)
+function parseChordSymbol(sym) {
+  const token = sym.trim();
+  if (!token) return null;
+  const m = token.match(/^([A-Ga-g])([#b♯♭]?)(.*)$/);
+  if (!m) return null;
+  const letter = (m[1] + (m[2] === '♯' ? '#' : m[2] === '♭' ? 'b' : m[2])).toLowerCase();
+  const pc = PITCH_CLASSES[letter];
+  if (pc === undefined) return null;
+  const type = chordTypeFromSuffix(m[3].trim());
+  if (type === null) return null;
+  const root = 48 + pc;
+  return { root, type };
+}
+
+// Parse a full progression string. Bars separated by | , or whitespace; "+" splits a bar.
+function parseChordString(text) {
+  const bars = [];
+  const errors = [];
+  const tokens = String(text).split(/[|,\s]+/).filter(Boolean);
+  for (const tok of tokens) {
+    const halves = tok.split('+').filter(Boolean);
+    const parsed = [];
+    for (const h of halves) {
+      const c = parseChordSymbol(h);
+      if (!c) { errors.push(h); continue; }
+      parsed.push(c);
+    }
+    if (parsed.length) bars.push(parsed);
+  }
+  return { bars, errors };
+}
+
+// Turn parsed bars into chord objects for the composition
+function chordsFromParsedBars(parsedBars, totalBars) {
+  const chords = [];
+  for (let bar = 0; bar < totalBars; bar++) {
+    const group = parsedBars[bar % parsedBars.length];
+    const barTick = bar * PPQ * 4;
+    if (group.length === 1) {
+      chords.push({
+        bar, root: group[0].root, type: group[0].type,
+        notes: revoiceChord(group[0].root, group[0].type),
+        startTick: barTick, durationTicks: PPQ * 4,
+      });
+    } else {
+      const dur = (PPQ * 4) / group.length;
+      group.forEach((g, i) => {
+        chords.push({
+          bar, root: g.root, type: g.type,
+          notes: revoiceChord(g.root, g.type),
+          startTick: barTick + Math.round(i * dur), durationTicks: Math.round(dur),
+        });
+      });
+    }
+  }
+  return chords;
+}
+
+// Repeat/trim an existing chord list to a new bar count (keeps splits intact)
+function tileChordsToBars(srcChords, totalBars) {
+  const byBar = {};
+  const barKeys = [];
+  for (const c of srcChords) {
+    const b = c.bar !== undefined ? c.bar : Math.floor(c.startTick / (PPQ * 4));
+    if (!byBar[b]) { byBar[b] = []; barKeys.push(b); }
+    byBar[b].push(c);
+  }
+  barKeys.sort((a, b) => a - b);
+  if (!barKeys.length) return [];
+  const out = [];
+  for (let bar = 0; bar < totalBars; bar++) {
+    const group = byBar[barKeys[bar % barKeys.length]];
+    const srcBarTick = (barKeys[bar % barKeys.length]) * PPQ * 4;
+    for (const c of group) {
+      out.push({
+        bar, root: c.root, type: c.type, notes: c.notes.slice(),
+        startTick: bar * PPQ * 4 + (c.startTick - srcBarTick),
+        durationTicks: c.durationTicks,
+      });
+    }
+  }
+  out.sort((a, b) => a.startTick - b.startTick);
+  return out;
+}
+
+// Repeat/trim a note list (melody) to a new bar count
+function tileNotesToBars(srcNotes, totalBars) {
+  if (!srcNotes.length) return [];
+  const srcBars = Math.max(1, Math.ceil(Math.max(...srcNotes.map(n => n.startTick + 1)) / (PPQ * 4)));
+  const out = [];
+  for (let block = 0; block * srcBars < totalBars; block++) {
+    const offset = block * srcBars * PPQ * 4;
+    for (const n of srcNotes) {
+      const startTick = n.startTick + offset;
+      if (startTick >= totalBars * PPQ * 4) continue;
+      out.push({ ...n, startTick });
+    }
+  }
+  out.sort((a, b) => a.startTick - b.startTick);
+  return out;
+}
+
+// Human-readable chord symbol
+const SYMBOL_SUFFIX = {
+  maj: '', min: 'm', dom7: '7', min7: 'm7', maj7: 'maj7', min7b5: 'm7b5',
+  minMaj7: 'mMaj7', dom9: '9', min9: 'm9', maj9: 'maj9', min11: 'm11', maj11: 'maj11',
+  six9: '6/9', add9: 'add9', sus2: 'sus2', sus4: 'sus4', dim: 'dim', dim7: 'dim7', aug: 'aug',
+};
+function chordSymbol(c) {
+  const suffix = SYMBOL_SUFFIX[c.type] !== undefined ? SYMBOL_SUFFIX[c.type] : c.type;
+  return ROOT_NAMES[((c.root % 12) + 12) % 12] + suffix;
+}
+
+// Current progression as a text string
+function compositionChordString() {
+  if (!composition) return '';
+  const byBar = {};
+  for (const c of composition.chords) {
+    const b = c.bar !== undefined ? c.bar : Math.floor(c.startTick / (PPQ * 4));
+    if (!byBar[b]) byBar[b] = [];
+    byBar[b].push(c);
+  }
+  const parts = [];
+  for (let b = 0; b < composition.bars; b++) {
+    const group = (byBar[b] || []).slice().sort((x, y) => x.startTick - y.startTick);
+    if (!group.length) continue;
+    parts.push(group.map(chordSymbol).join('+'));
+  }
+  return parts.join(' | ');
+}
+
+function syncChordTextInput() {
+  const input = document.getElementById('chordTextInput');
+  if (input) input.value = compositionChordString();
+}
+
+function setChordTextMsg(msg, color) {
+  const el = document.getElementById('chordTextMsg');
+  if (el) { el.innerHTML = msg; el.style.color = color || '#555'; }
+}
+
+// Apply the text field to the composition
+function applyChordText() {
+  if (!composition) { setChordTextMsg('Generate a composition first.', '#ff6b6b'); return; }
+  const input = document.getElementById('chordTextInput');
+  const { bars, errors } = parseChordString(input.value);
+  if (!bars.length) {
+    setChordTextMsg('Could not read any chords. Try something like <code>Cmaj7 | Am7 | Dm7 | G7</code>.', '#ff6b6b');
+    return;
+  }
+  composition.chords = chordsFromParsedBars(bars, composition.bars);
+  regenBass();
+  buildArrangementView();
+  syncChordTextInput();
+  const note = bars.length < composition.bars
+    ? ` Looped ${bars.length} bar${bars.length > 1 ? 's' : ''} across ${composition.bars} bars.`
+    : '';
+  setChordTextMsg(
+    (errors.length ? `Skipped unrecognised: ${errors.join(', ')}. ` : '') +
+    `✓ Applied ${bars.length} bar${bars.length > 1 ? 's' : ''} and updated the bassline.${note}`,
+    errors.length ? '#ffaa00' : '#7fff7f'
+  );
 }
 
 // Split a bar into two chords
@@ -3104,9 +3350,21 @@ function generateAndRender() {
   const scale = document.getElementById('scaleSelect').value;
   const bpm = parseInt(document.getElementById('bpmInput').value);
 
-  composition = generateComposition(styleA, styleB, key, scale, bpm, currentBars, importedMidiNotes, wavInfluence);
+  // Locks: keep chords and/or melody from the current composition
+  const lockChordsEl = document.getElementById('lockChords');
+  const lockMelodyEl = document.getElementById('lockMelody');
+  const locks = {
+    chords: (composition && lockChordsEl && lockChordsEl.checked) ? composition.chords : null,
+    melody: (composition && lockMelodyEl && lockMelodyEl.checked) ? composition.melody : null,
+  };
+  const chordsWereLocked = !!(locks.chords && locks.chords.length);
+
+
+  composition = generateComposition(styleA, styleB, key, scale, bpm, currentBars, importedMidiNotes, wavInfluence, locks);
+  if (chordsWereLocked) regenBass(); // keep bass aligned with the locked (possibly split) chords
   buildSequencerGrid();
   buildArrangementView();
+  syncChordTextInput();
   document.getElementById('bpmInput').value = composition.bpm;
 }
 
@@ -3296,6 +3554,16 @@ document.getElementById('chordApplyBtn').addEventListener('click', () => {
   const btn = document.getElementById('chordApplyBtn');
   btn.textContent = '✓ Bass Updated';
   setTimeout(() => { btn.textContent = '↻ Regen Bass'; }, 1500);
+});
+
+// Chord editor — text entry
+document.getElementById('chordTextApply').addEventListener('click', applyChordText);
+document.getElementById('chordTextInput').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') { e.preventDefault(); applyChordText(); }
+});
+document.getElementById('chordTextRead').addEventListener('click', () => {
+  syncChordTextInput();
+  setChordTextMsg('Loaded the current progression into the field — edit it and press Apply Chords.', '#888');
 });
 
 // ===== MUTE / SOLO / SWING =====
