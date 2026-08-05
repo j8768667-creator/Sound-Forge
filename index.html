@@ -123,6 +123,15 @@ canvas { display: block; touch-action: none; }
 /* ===== PANELS ===== */
 .panel { background: #0c0c14; border: 1px solid #1a1a24; border-radius: 8px; padding: 12px; margin-bottom: 10px; }
 .panel-title { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: #666; font-weight: 700; margin-bottom: 8px; }
+.chord-row { display:flex; align-items:center; gap:6px; padding:8px 10px; margin-bottom:6px; background:#0d0d14; border:1px solid #1a1a2e; border-radius:8px; flex-wrap:wrap; }
+.chord-row.split-mode { border-color:#334477; }
+.chord-row .bar-label { font-size:13px; font-weight:700; color:var(--accent); min-width:52px; }
+.chord-row select { background:#11111a; border:1px solid #222; color:#ccc; border-radius:4px; padding:4px 6px; font-size:12px; min-height:36px; }
+.chord-row .chord-name { font-size:14px; font-weight:700; color:var(--chord-color); min-width:60px; text-align:center; }
+.chord-row .split-btn { background:#1a1a2e; border:1px solid #333; color:#888; border-radius:4px; padding:4px 10px; font-size:11px; cursor:pointer; min-height:36px; }
+.chord-row .split-btn.active { background:#334477; color:#fff; border-color:#556699; }
+.chord-half { display:flex; align-items:center; gap:4px; padding:4px 8px; background:#11111a; border-radius:6px; margin:2px 0; }
+.chord-half .half-label { font-size:10px; color:#666; min-width:32px; }
 .section-label { font-size: 11px; color: #555; font-weight: 600; margin-bottom: 4px; }
 
 /* ===== FILE INPUT ===== */
@@ -397,11 +406,17 @@ canvas { display: block; touch-action: none; }
       <canvas id="vizCanvas" style="flex:1;width:100%;background:#06060a;border-radius:8px;margin:8px;"></canvas>
     </div>
 
-    <!-- Tab: Arrangement -->
+    <!-- Tab: Arrangement / Chord Editor -->
     <div id="tab-arrangement" class="tab-content hidden" style="flex:1;overflow:auto;">
       <div style="padding:14px;">
-        <div style="font-size:14px;font-weight:700;color:#aaa;margin-bottom:12px;">Arrangement Overview</div>
-        <div id="arrangementView" style="font-size:12px;color:#888;line-height:2;"></div>
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
+          <span style="font-size:14px;font-weight:700;color:#aaa;">Chord Editor</span>
+          <span style="font-size:11px;color:#555;">— Change chord type, root, or split a bar into two chords.</span>
+          <div style="flex:1;"></div>
+          <button id="chordApplyBtn" class="btn btn-primary touch-target" style="min-width:auto;padding:4px 14px;font-size:12px;">↻ Regen Bass</button>
+        </div>
+        <div id="chordEditorView" style="font-size:12px;color:#888;"></div>
+        <div id="arrangementView" style="display:none;"></div>
       </div>
     </div>
 
@@ -741,13 +756,13 @@ const INSTRUMENTS = {
     attack:0.001, decay:0.12, sustain:0.05, release:0.12, filter:4000, hpFilter:350, gain:0.16,
     filterEnv:0.7, filterEnvRate:0.03, filterQ:1.5 },
   acousticBass: { name:'Acoustic Bass', osc:'sine', osc2:'triangle', osc2Gain:0.12, osc3:null, osc3Gain:0, osc3Detune:0, detune:0,
-    attack:0.008, decay:0.25, sustain:0.5, release:0.3, filter:700, hpFilter:35, gain:0.22,
+    attack:0.008, decay:0.25, sustain:0.5, release:0.3, filter:900, hpFilter:50, gain:0.24,
     filterEnv:0.2, filterEnvRate:0.05, filterQ:0.7 },
   subBass: { name:'Sub Bass', osc:'sine', osc2:'triangle', osc2Gain:0.18, osc3:'sawtooth', osc3Gain:0.04, osc3Detune:1200, detune:0,
-    attack:0.004, decay:0.08, sustain:0.65, release:0.12, filter:500, hpFilter:30, gain:0.22,
+    attack:0.004, decay:0.08, sustain:0.65, release:0.12, filter:700, hpFilter:50, gain:0.24,
     filterEnv:0.15, filterEnvRate:0.04, filterQ:1.0 },
   synthBass: { name:'Synth Bass', osc:'sawtooth', osc2:'square', osc2Gain:0.15, osc3:null, osc3Gain:0, osc3Detune:0, detune:0,
-    attack:0.003, decay:0.06, sustain:0.5, release:0.1, filter:600, hpFilter:35, gain:0.20,
+    attack:0.003, decay:0.06, sustain:0.5, release:0.1, filter:800, hpFilter:50, gain:0.22,
     filterEnv:0.4, filterEnvRate:0.03, filterQ:3.0 },
   strings: { name:'Strings', osc:'sawtooth', osc2:'sine', osc2Gain:0.2, osc3:'sawtooth', osc3Gain:0.12, osc3Detune:8, detune:3,
     attack:0.08, decay:0.15, sustain:0.8, release:0.7, filter:2800, hpFilter:180, gain:0.12,
@@ -1636,17 +1651,17 @@ function generateComposition(styleA, styleB, key, scaleName, bpm, bars, imported
   const bassNotes = [];
   for (let bar = 0; bar < bars; bar++) {
     const chord = chords[bar];
-    const bassRoot = chord.root - 24; // 2 octaves down
+    const bassRoot = chord.root - 12; // 1 octave down for audible bass
 
     if (styleA === 'jazz' || (isHybrid && styleB === 'jazz')) {
       // Walking bass: root, fifth, third, approach
-      const fifths = [0, 7, 12, 5];
+      const fifths = [0, 7, 0, 5];
       for (let beat = 0; beat < 4; beat++) {
-        const note = bassRoot + (beat === 3
-          ? scaleNotes[Math.floor(Math.random() * scaleNotes.length)] - 36
-          : (beat === 0 ? 0 : fifths[beat]));
+        const note = beat === 3
+          ? bassRoot + (scaleNotes[Math.floor(Math.random() * scaleNotes.length)] % 12)
+          : bassRoot + fifths[beat];
         bassNotes.push({
-          note: bassRoot + (beat === 0 ? 0 : fifths[beat] - 12),
+          note: Math.max(24, Math.min(60, note)),
           startTick: bar * PPQ * 4 + beat * PPQ,
           durationTicks: PPQ * 0.9,
           velocity: 85,
@@ -1657,7 +1672,7 @@ function generateComposition(styleA, styleB, key, scaleName, bpm, bars, imported
       const pattern = [0, 7, 0, 7];
       for (let beat = 0; beat < 4; beat++) {
         bassNotes.push({
-          note: bassRoot + pattern[beat] - 12,
+          note: bassRoot + pattern[beat],
           startTick: bar * PPQ * 4 + beat * PPQ,
           durationTicks: PPQ * 0.8,
           velocity: 80 + (beat % 2 === 0 ? 15 : 0),
@@ -1943,14 +1958,19 @@ function scheduleStep(bar, step, time) {
     }
   }
 
-  // Schedule chord notes — FIXED: was retriggering 16x per bar (every step),
-  // causing massive overlapping/muddy sound. Now plays once per bar, or
-  // arpeggiates across the bar if an arpeggiator mode is selected.
-  const currentChord = composition.chords.find(c => c.bar === bar);
+  // Schedule chord notes — find chord by tick range (supports split bars).
+  // A chord is active if the current step falls within [startTick, startTick+durationTicks).
+  const absStepTick = barStartTick + step * PPQ / 4;
+  const currentChord = composition.chords.find(c =>
+    absStepTick >= c.startTick && absStepTick < c.startTick + c.durationTicks
+  );
   if (currentChord) {
     const arpMode = document.getElementById('arpMode') ? document.getElementById('arpMode').value : 'off';
     if (arpMode === 'off') {
-      if (step === 0) {
+      // Trigger chord at its start step (step 0 for full-bar, or the correct
+      // half for split bars)
+      const chordStartStep = Math.round((currentChord.startTick - barStartTick) / (PPQ / 4));
+      if (step === chordStartStep) {
         for (const note of currentChord.notes) {
           const adjChordNote = applyArticulations({ note, velocity: 72, durationTicks: PPQ * 4 }, composition, 'chord');
           playNote(adjChordNote.note + octaveShift * 12, time + (adjChordNote.timingOffset || 0), adjChordNote.durationTicks * secPerTick, adjChordNote.velocity, 'chord', composition.profiles.chord);
@@ -1972,12 +1992,10 @@ function scheduleStep(bar, step, time) {
         case '32':  ticksPerArpNote = PPQ / 8;   break;  // thirty-second
         default:    ticksPerArpNote = PPQ / 4;
       }
-      const stepTick = step * PPQ / 4;  // absolute tick of current 16th step
-      // Check if this step aligns with an arp note boundary
-      const barStartTick = bar * PPQ * 4;
-      const offsetInBar = stepTick - barStartTick;
-      if (Math.abs(offsetInBar % ticksPerArpNote) < PPQ / 8) {
-        const arpStep = Math.round(offsetInBar / ticksPerArpNote);
+      // Tick position relative to the chord's start (supports split bars)
+      const offsetInChord = absStepTick - currentChord.startTick;
+      if (Math.abs(offsetInChord % ticksPerArpNote) < PPQ / 8) {
+        const arpStep = Math.round(offsetInChord / ticksPerArpNote);
         const notes = currentChord.notes.slice().sort((a, b) => a - b);
         const n = notes.length;
         let idx;
@@ -1987,7 +2005,7 @@ function scheduleStep(bar, step, time) {
           const upDownSeq = n > 2 ? [...Array(n).keys()].concat([...Array(n).keys()].reverse().slice(1, n - 1)) : [...Array(n).keys()];
           idx = upDownSeq[arpStep % upDownSeq.length];
         } else { idx = Math.floor(Math.random() * n); }
-        const arpNote = notes[idx] + 12; // up an octave so it cuts through
+        const arpNote = (notes[idx] !== undefined ? notes[idx] : notes[0]) + 12; // up an octave so it cuts through
         const arpDurTicks = Math.max(1, ticksPerArpNote * 0.85);
         const adjArp = applyArticulations({ note: arpNote, velocity: 78, durationTicks: arpDurTicks }, composition, 'chord');
         playNote(adjArp.note, time + (adjArp.timingOffset || 0), adjArp.durationTicks * secPerTick, adjArp.velocity, 'chord', composition.profiles.chord);
@@ -2488,42 +2506,284 @@ function setupPianoRollInteraction() {
 
 function buildArrangementView() {
   if (!composition) return;
-  const view = document.getElementById('arrangementView');
+  const view = document.getElementById('chordEditorView');
+  if (!view) return;
   view.innerHTML = '';
 
+  if (!composition) {
+    view.innerHTML = '<span style="color:#555;">Generate a composition first.</span>';
+    return;
+  }
+
+  // Info bar
   const info = document.createElement('div');
-  info.style.marginBottom = '12px';
+  info.style.cssText = 'margin-bottom:14px;padding:10px 12px;background:#0d0d14;border-radius:8px;font-size:12px;line-height:1.7;';
   info.innerHTML = `
-    <strong style="color:#aaa;">Key:</strong> ${composition.key} ${composition.scale}<br>
-    <strong style="color:#aaa;">Tempo:</strong> ${composition.bpm} BPM<br>
-    <strong style="color:#aaa;">Bars:</strong> ${composition.bars}<br>
-    <strong style="color:#aaa;">Style:</strong> ${composition.styleA}${composition.styleB ? ' × ' + composition.styleB + ' (Hybrid)' : ''}<br>
-    <strong style="color:#aaa;">Progression:</strong> ${composition.progression.join('-')}<br>
-    <strong style="color:#aaa;">Melody notes:</strong> ${composition.melody.length}<br>
-    <strong style="color:#aaa;">Chord changes:</strong> ${composition.chords.length}<br>
-    <strong style="color:#aaa;">Bass notes:</strong> ${composition.bass.length}<br>
+    <strong style="color:#aaa;">Key:</strong> ${composition.key} ${composition.scale} &nbsp;·&nbsp;
+    <strong style="color:#aaa;">BPM:</strong> ${composition.bpm} &nbsp;·&nbsp;
+    <strong style="color:#aaa;">Bars:</strong> ${composition.bars} &nbsp;·&nbsp;
+    <strong style="color:#aaa;">Style:</strong> ${composition.styleA}${composition.styleB ? ' × ' + composition.styleB : ''}
   `;
   view.appendChild(info);
 
-  // Chord chart
-  const chart = document.createElement('div');
-  chart.style.marginTop = '10px';
-  chart.innerHTML = '<strong style="color:#aaa;">Chord Chart:</strong><br>';
-  for (let b = 0; b < composition.bars; b++) {
-    const c = composition.chords[b];
-    if (!c) continue;
-    const name = NOTE_NAMES[c.root % 12] + (c.type === 'maj' ? '' : c.type);
-    const span = document.createElement('span');
-    span.style.display = 'inline-block';
-    span.style.margin = '2px 4px';
-    span.style.padding = '4px 8px';
-    span.style.background = '#11111a';
-    span.style.borderRadius = '4px';
-    span.style.color = COLORS.chord;
-    span.textContent = `Bar ${b+1}: ${name}`;
-    chart.appendChild(span);
+  // Group chords by bar
+  const chordsByBar = {};
+  for (const c of composition.chords) {
+    const b = c.bar !== undefined ? c.bar : Math.floor(c.startTick / (PPQ * 4));
+    if (!chordsByBar[b]) chordsByBar[b] = [];
+    chordsByBar[b].push(c);
   }
-  view.appendChild(chart);
+
+  // Chord type options
+  const chordTypes = Object.keys(CHORDS);
+  const rootNames = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+
+  for (let b = 0; b < composition.bars; b++) {
+    const barChords = chordsByBar[b] || [];
+    const isSplit = barChords.length > 1;
+
+    const row = document.createElement('div');
+    row.className = 'chord-row' + (isSplit ? ' split-mode' : '');
+
+    // Bar label
+    const barLabel = document.createElement('span');
+    barLabel.className = 'bar-label';
+    barLabel.textContent = `Bar ${b+1}`;
+    row.appendChild(barLabel);
+
+    if (!isSplit) {
+      // Single chord — show controls inline
+      const c = barChords[0] || { root: 48, type: 'maj', notes: [48,52,55], startTick: b*PPQ*4, durationTicks: PPQ*4, bar: b };
+      const name = rootNames[c.root % 12] + (c.type === 'maj' ? '' : c.type);
+      const nameSpan = document.createElement('span');
+      nameSpan.className = 'chord-name';
+      nameSpan.textContent = name;
+      row.appendChild(nameSpan);
+
+      // Root selector
+      const rootSel = document.createElement('select');
+      rootSel.style.minWidth = '60px';
+      for (let r = 0; r < 12; r++) {
+        const opt = document.createElement('option');
+        opt.value = r;
+        opt.textContent = rootNames[r];
+        if (r === c.root % 12) opt.selected = true;
+        rootSel.appendChild(opt);
+      }
+      rootSel.addEventListener('change', () => {
+        const newRootClass = parseInt(rootSel.value);
+        const oldOctave = Math.floor(c.root / 12) * 12;
+        const newRoot = newRootClass + oldOctave;
+        c.root = newRoot;
+        c.notes = revoiceChord(newRoot, c.type);
+        nameSpan.textContent = rootNames[newRootClass] + (c.type === 'maj' ? '' : c.type);
+      });
+      row.appendChild(rootSel);
+
+      // Type selector
+      const typeSel = document.createElement('select');
+      typeSel.style.minWidth = '80px';
+      for (const t of chordTypes) {
+        const opt = document.createElement('option');
+        opt.value = t;
+        opt.textContent = t;
+        if (t === c.type) opt.selected = true;
+        typeSel.appendChild(opt);
+      }
+      typeSel.addEventListener('change', () => {
+        c.type = typeSel.value;
+        c.notes = revoiceChord(c.root, c.type);
+        nameSpan.textContent = rootNames[c.root % 12] + (c.type === 'maj' ? '' : c.type);
+      });
+      row.appendChild(typeSel);
+
+      // Split button
+      const splitBtn = document.createElement('button');
+      splitBtn.className = 'split-btn touch-target';
+      splitBtn.textContent = '⬗ Split';
+      splitBtn.style.minWidth = '64px';
+      splitBtn.addEventListener('click', () => {
+        splitBar(b);
+        updateArrangement();
+      });
+      row.appendChild(splitBtn);
+    } else {
+      // Split bar — show two chord halves
+      for (let half = 0; half < barChords.length; half++) {
+        const c = barChords[half];
+        const halfDiv = document.createElement('div');
+        halfDiv.className = 'chord-half';
+
+        const halfLabel = document.createElement('span');
+        halfLabel.className = 'half-label';
+        halfLabel.textContent = half === 0 ? '1-2 ♩' : '3-4 ♩';
+        halfDiv.appendChild(halfLabel);
+
+        const name = rootNames[c.root % 12] + (c.type === 'maj' ? '' : c.type);
+        const nameSpan = document.createElement('span');
+        nameSpan.className = 'chord-name';
+        nameSpan.style.minWidth = '50px';
+        nameSpan.textContent = name;
+        halfDiv.appendChild(nameSpan);
+
+        // Root selector
+        const rootSel = document.createElement('select');
+        rootSel.style.minWidth = '55px';
+        for (let r = 0; r < 12; r++) {
+          const opt = document.createElement('option');
+          opt.value = r;
+          opt.textContent = rootNames[r];
+          if (r === c.root % 12) opt.selected = true;
+          rootSel.appendChild(opt);
+        }
+        rootSel.addEventListener('change', () => {
+          const newRootClass = parseInt(rootSel.value);
+          const oldOctave = Math.floor(c.root / 12) * 12;
+          c.root = newRootClass + oldOctave;
+          c.notes = revoiceChord(c.root, c.type);
+          nameSpan.textContent = rootNames[newRootClass] + (c.type === 'maj' ? '' : c.type);
+        });
+        halfDiv.appendChild(rootSel);
+
+        // Type selector
+        const typeSel = document.createElement('select');
+        typeSel.style.minWidth = '75px';
+        for (const t of chordTypes) {
+          const opt = document.createElement('option');
+          opt.value = t;
+          opt.textContent = t;
+          if (t === c.type) opt.selected = true;
+          typeSel.appendChild(opt);
+        }
+        typeSel.addEventListener('change', () => {
+          c.type = typeSel.value;
+          c.notes = revoiceChord(c.root, c.type);
+          nameSpan.textContent = rootNames[c.root % 12] + (c.type === 'maj' ? '' : c.type);
+        });
+        halfDiv.appendChild(typeSel);
+        row.appendChild(halfDiv);
+      }
+
+      // Merge button
+      const mergeBtn = document.createElement('button');
+      mergeBtn.className = 'split-btn active touch-target';
+      mergeBtn.textContent = '⬅ Merge';
+      mergeBtn.style.minWidth = '64px';
+      mergeBtn.addEventListener('click', () => {
+        mergeBar(b);
+        updateArrangement();
+      });
+      row.appendChild(mergeBtn);
+    }
+
+    view.appendChild(row);
+  }
+
+  // Help text
+  const help = document.createElement('div');
+  help.style.cssText = 'margin-top:14px;font-size:11px;color:#555;line-height:1.6;';
+  help.innerHTML = 'Split divides a bar into two chords (beats 1-2 and 3-4). After changing chords, press <strong style="color:#aaa;">↻ Regen Bass</strong> to update the bassline to match.';
+  view.appendChild(help);
+}
+
+// Re-voice a chord given a root and type — same voicing logic as generateComposition
+function revoiceChord(root, type) {
+  const intervals = CHORDS[type] || CHORDS.maj;
+  return intervals.map((iv, i) => {
+    if (i === 0) return root;
+    if (i === 1) return root + iv;
+    return root + iv + 12;
+  });
+}
+
+// Split a bar into two chords
+function splitBar(barIdx) {
+  if (!composition) return;
+  const fullChord = composition.chords.find(c => c.bar === barIdx);
+  if (!fullChord) return;
+
+  // Replace the full-bar chord with two half-bar chords
+  const barTick = barIdx * PPQ * 4;
+  const first = {
+    bar: barIdx, root: fullChord.root, type: fullChord.type,
+    notes: fullChord.notes.slice(),
+    startTick: barTick, durationTicks: PPQ * 2,
+  };
+  // Second half: move to V (dominant) for a turnaround feel, or IV (subdominant)
+  const scaleNotes = getScaleNotes(composition.key, composition.scale);
+  const degree = composition.progression[barIdx % composition.progression.length];
+  const nextDegree = (degree + 4) % scaleNotes.length; // up a fourth
+  const nextRoot = scaleNotes[nextDegree % scaleNotes.length] + 48;
+  const second = {
+    bar: barIdx, root: nextRoot, type: fullChord.type,
+    notes: revoiceChord(nextRoot, fullChord.type),
+    startTick: barTick + PPQ * 2, durationTicks: PPQ * 2,
+  };
+
+  composition.chords = composition.chords.filter(c => c !== fullChord);
+  composition.chords.push(first, second);
+  composition.chords.sort((a, b) => a.startTick - b.startTick);
+}
+
+// Merge a split bar back to one chord
+function mergeBar(barIdx) {
+  if (!composition) return;
+  const halves = composition.chords.filter(c => c.bar === barIdx);
+  if (halves.length < 2) return;
+
+  // Keep the first half's chord, extend to full bar
+  const merged = {
+    bar: barIdx, root: halves[0].root, type: halves[0].type,
+    notes: halves[0].notes.slice(),
+    startTick: barIdx * PPQ * 4, durationTicks: PPQ * 4,
+  };
+
+  composition.chords = composition.chords.filter(c => c.bar !== barIdx);
+  composition.chords.push(merged);
+  composition.chords.sort((a, b) => a.startTick - b.startTick);
+}
+
+// Regenerate bass to match current chords
+function regenBass() {
+  if (!composition) return;
+  const scaleNotes = getScaleNotes(composition.key, composition.scale);
+  const bassNotes = [];
+
+  for (const chord of composition.chords) {
+    const barIdx = chord.bar !== undefined ? chord.bar : Math.floor(chord.startTick / (PPQ * 4));
+    const bassRoot = chord.root - 12;
+    const isHalf = chord.durationTicks < PPQ * 4;
+    const numBeats = isHalf ? 2 : 4;
+    const startBeat = isHalf ? (chord.startTick % (PPQ * 4)) / PPQ : 0;
+
+    const styleA = composition.styleA;
+    if (styleA === 'jazz') {
+      const fifths = [0, 7, 0, 5];
+      for (let beat = 0; beat < numBeats; beat++) {
+        const note = beat === numBeats - 1
+          ? bassRoot + (scaleNotes[Math.floor(Math.random() * scaleNotes.length)] % 12)
+          : bassRoot + fifths[beat % 4];
+        bassNotes.push({
+          note: Math.max(24, Math.min(60, note)),
+          startTick: chord.startTick + beat * PPQ,
+          durationTicks: PPQ * 0.9,
+          velocity: 85,
+        });
+      }
+    } else {
+      const pattern = [0, 7, 0, 7];
+      for (let beat = 0; beat < numBeats; beat++) {
+        bassNotes.push({
+          note: bassRoot + pattern[beat % 4],
+          startTick: chord.startTick + beat * PPQ,
+          durationTicks: PPQ * 0.8,
+          velocity: 80 + (beat % 2 === 0 ? 15 : 0),
+        });
+      }
+    }
+  }
+
+  composition.bass = bassNotes;
 }
 
 // ================================================================
@@ -2872,6 +3132,9 @@ document.getElementById('setCustomBars').addEventListener('click', () => {
 
 // Tabs
 document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (btn.dataset.tab === 'arrangement') updateArrangement();
+    });
   btn.addEventListener('click', () => {
     document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
@@ -2889,10 +3152,13 @@ document.getElementById('playBtn').addEventListener('click', () => {
 });
 document.getElementById('stopBtn').addEventListener('click', stopPlayback);
 document.getElementById('restartBtn').addEventListener('click', () => {
-  // Return to bar 1 without stopping playback
+  // Return to bar 1 — if stopped, start playing; if playing, jump back and continue
   stopAllSound();
   currentBar = 0; currentBeat = 0; stepInBar = 0;
-  if (isPlaying) {
+  if (!isPlaying) {
+    startPlayback();
+  } else {
+    // Already playing — just reset the position, scheduler picks up from here
     nextNoteTime = actx.currentTime + 0.05;
   }
   updateTransportDisplay();
@@ -2991,6 +3257,15 @@ document.getElementById('bassInst').addEventListener('change', (e) => {
 });
 
 // Arpeggiator — arpMode/arpRate are read live in scheduleStep, no extra wiring needed.
+
+// Chord editor — Regen Bass button
+document.getElementById('chordApplyBtn').addEventListener('click', () => {
+  regenBass();
+  // Flash button for feedback
+  const btn = document.getElementById('chordApplyBtn');
+  btn.textContent = '✓ Bass Updated';
+  setTimeout(() => { btn.textContent = '↻ Regen Bass'; }, 1500);
+});
 
 // ===== MUTE / SOLO / SWING =====
 const trackMute = { melody:false, chord:false, bass:false, drums:false };
